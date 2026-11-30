@@ -94,7 +94,7 @@ jobs:
           };
           delete packageJson.dependencies["vite-plugin-pwa"];
           delete packageJson.dependencies.zod;
-          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
+          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\n");
           NODE
 
           # Non-frozen install requested for the CI-generated dependency update.
