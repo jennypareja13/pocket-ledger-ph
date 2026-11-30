@@ -18,7 +18,7 @@ This plan reports merged repository code separately from database application, m
 
 - PR #24: BNPL purchase details appear in payment history.
 - PR #25: BNPL in-app reminder panels.
-- PR #26: database grants and public default-privilege hardening. The owner reports migrations 0002 and 0003 were applied. It does not change RLS policies, FORCE RLS, `push_record`, or default function EXECUTE privileges. Review `docs/security/pr-a-database-hardening.md`.
+- PR #26: database grants and public default-privilege hardening. Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, FORCE RLS, `push_record`, or function default privileges. Review `docs/security/pr-a-database-hardening.md`.
 - PR #27: offline service worker, bounded app-shell/assets cache, explicit opt-in, update prompt, and emergency disable path. The app does not register the worker unless the user opts in; default remains OFF.
 - PR #28: consent gate, original privacy notice version `2026-11-v1`, and password recovery route with an eight-character client-side minimum.
 - PR #29: weekly Dependabot updates, Bun pinned to 1.4.5, and a non-blocking dependency audit. The audit reported 30 findings (1 critical, 14 high, 14 moderate, 1 low); no packages were upgraded.
@@ -37,8 +37,8 @@ Earlier merged product work includes PR #8 reminder schedule engine, PR #9 even-
 | PR 2 docs follow-up | Merged (#31) | Corrected implementation status |
 | PR 3 — security headers | Merged (#32) | Headers, report-only CSP, safe SSR error responses |
 | PR 4 — local data wipe | PR #33 closed unmerged | Branch retained; no wipe feature merged |
-| PR 5 — service-worker exclusions | Deferred indefinitely | Small closed user group; assumed: members use their own devices; sign-ups off |
-| PR 6 — server-side size/row limits | Deferred indefinitely | Small closed user group; assumed: members use their own devices; sign-ups off |
+| PR 5 — service-worker exclusions | Deferred indefinitely | Small closed user group; assumed: members use their own devices; new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed) |
+| PR 6 — server-side size/row limits | Deferred indefinitely | Small closed user group; assumed: members use their own devices; new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed) |
 | PR 7a — docs-only audit triage | Separate PR | May self-merge after exact-head CI passes |
 | PR 7b — narrow dependency remediation | Separate PR | Owner approval required before merge |
 
@@ -75,7 +75,7 @@ No major upgrades or new packages are allowed. PR 7b must remain unmerged until 
 - **No server-side record-size or per-owner row limits.** These controls remain unimplemented; PR 6 is deferred indefinitely.
 - **Service-worker route exclusions are pending.** Exclusions for `/reset-password` and `/privacy-notice` must be added before offline support is ever turned on.
 - **Offline support default OFF.** PR #27's service worker is opt-in; do not enable it by default.
-- **Database hardening scope:** PR #26 migrations 0002 and 0003 are reported by the owner as applied, but this plan does not independently verify the database. PR #26 did not change RLS policies, enable FORCE RLS, modify `push_record`, or revoke default function EXECUTE privileges.
+- **Database hardening scope:** PR #26 Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, FORCE RLS, `push_record`, or function default privileges.
 - **Privacy notice:** current notice is `2026-11-v2`; accounts with v1 consent should be prompted to accept v2. Auth dashboard settings and real-device consent/recovery tests are not verified here.
 - **Security headers:** PR #32 is merged, but the actual published hosting response still needs deployment verification.
 - **Error redaction:** project-owned wrappers redact long digit runs, email-like strings, and URL query values. This is targeted redaction, not comprehensive secret detection.
