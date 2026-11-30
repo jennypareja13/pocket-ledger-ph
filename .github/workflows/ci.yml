@@ -32,7 +32,7 @@ jobs:
 
           echo "=== Zod references in src/ and scripts/ ==="
           source_hits="$(grep -RInE 'zod' src scripts || true)"
-          printf '%s\\n' "$source_hits"
+          printf '%s\n' "$source_hits"
           if [ -n "$source_hits" ]; then
             echo "::error::First-party source or scripts use Zod; keep the direct dependency."
             exit 1
@@ -43,8 +43,8 @@ jobs:
           mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\\.config\\.[^/]+|[^/]*\\.jsonc?$|[^/]*\\.ya?ml$|\\.npmrc$|\\.bunfig\\.toml$)' | grep -v '^.github/workflows/ci\\.yml$' || true)
           if [ "${#config_files[@]}" -gt 0 ]; then
             config_hits="$(grep -nHiE 'zod' "${config_files[@]}" || true)"
-            printf '%s\\n' "$config_hits"
-            non_manifest_hits="$(printf '%s\\n' "$config_hits" | grep -v '^package.json:' | grep -v '^$' || true)"
+            printf '%s\n' "$config_hits"
+            non_manifest_hits="$(printf '%s\n' "$config_hits" | grep -v '^package.json:' | grep -v '^$' || true)"
             if [ -n "$non_manifest_hits" ]; then
               echo "::error::A configuration file other than the dependency manifest uses Zod."
               exit 1
@@ -70,7 +70,7 @@ jobs:
 
           echo "=== @lovable.dev/vite-tanstack-config@2.26.5 dependency metadata ==="
           config_meta="$(npm view @lovable.dev/vite-tanstack-config@2.26.5 dependencies peerDependencies optionalDependencies --json)"
-          printf '%s\\n' "$config_meta"
+          printf '%s\n' "$config_meta"
           if printf '%s' "$config_meta" | grep -q 'vite-plugin-pwa'; then
             echo "::error::@lovable.dev/vite-tanstack-config depends on vite-plugin-pwa."
             exit 1
