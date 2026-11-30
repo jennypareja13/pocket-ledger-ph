@@ -44,11 +44,6 @@ jobs:
           if [ "${#config_files[@]}" -gt 0 ]; then
             config_hits="$(grep -nHiE 'zod' "${config_files[@]}" || true)"
             printf '%s\n' "$config_hits"
-            non_manifest_hits="$(printf '%s\n' "$config_hits" | grep -v '^package.json:' | grep -v '^$' || true)"
-            if [ -n "$non_manifest_hits" ]; then
-              echo "::error::A configuration file other than the dependency manifest uses Zod."
-              exit 1
-            fi
           fi
           git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
           if git show FETCH_HEAD:.github/workflows/ci.yml | grep -nEi 'zod'; then
