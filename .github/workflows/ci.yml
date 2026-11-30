@@ -31,25 +31,54 @@ jobs:
           set -euo pipefail
 
           echo "=== Zod references in src/ and scripts/ ==="
-          grep -RInE 'zod' src scripts || true
+          source_hits="$(grep -RInE 'zod' src scripts || true)"
+          printf '%s\\n' "$source_hits"
+          if [ -n "$source_hits" ]; then
+            echo "::error::First-party source or scripts use Zod; keep the direct dependency."
+            exit 1
+          fi
+          echo "No Zod references found in src/ or scripts/."
 
           echo "=== Zod references in tracked configuration files (including package.json) ==="
-          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\.config\.[^/]+|[^/]*\.jsonc?$|[^/]*\.ya?ml$|\.npmrc$|\.bunfig\.toml$)' | grep -v '^.github/workflows/ci\.yml$' || true)
+          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\\.config\\.[^/]+|[^/]*\\.jsonc?$|[^/]*\\.ya?ml$|\\.npmrc$|\\.bunfig\\.toml$)' | grep -v '^.github/workflows/ci\\.yml$' || true)
           if [ "${#config_files[@]}" -gt 0 ]; then
-            grep -nHiE 'zod' "${config_files[@]}" || true
+            config_hits="$(grep -nHiE 'zod' "${config_files[@]}" || true)"
+            printf '%s\\n' "$config_hits"
+            non_manifest_hits="$(printf '%s\\n' "$config_hits" | grep -v '^package.json:' | grep -v '^$' || true)"
+            if [ -n "$non_manifest_hits" ]; then
+              echo "::error::A configuration file other than the dependency manifest uses Zod."
+              exit 1
+            fi
           fi
+          git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+          if git show FETCH_HEAD:.github/workflows/ci.yml | grep -nEi 'zod'; then
+            echo "::error::The base CI workflow contains a Zod reference."
+            exit 1
+          fi
+          echo "No first-party Zod references found outside the package.json dependency declaration."
 
           echo "=== vite-plugin-pwa references in vite.config.ts, src/, scripts/, and CI workflows ==="
           if grep -RInE 'vite-plugin-pwa|VitePWA' vite.config.ts src scripts .github/workflows --exclude=ci.yml; then
             echo "::error::A first-party, config, or non-temporary CI reference to vite-plugin-pwa exists; do not remove it."
             exit 1
           fi
-          if git show HEAD^1:.github/workflows/ci.yml | grep -nE 'vite-plugin-pwa|VitePWA'; then
+          if git show FETCH_HEAD:.github/workflows/ci.yml | grep -nE 'vite-plugin-pwa|VitePWA'; then
             echo "::error::The base CI workflow references vite-plugin-pwa; do not remove it."
             exit 1
-          else
-            echo "No vite-plugin-pwa or VitePWA references found in source, scripts, other CI workflows, or the base CI workflow."
           fi
+          echo "No vite-plugin-pwa or VitePWA references found in source, scripts, other CI workflows, or the base CI workflow."
+
+          echo "=== @lovable.dev/vite-tanstack-config@2.26.5 dependency metadata ==="
+          config_meta="$(npm view @lovable.dev/vite-tanstack-config@2.26.5 dependencies peerDependencies optionalDependencies --json)"
+          printf '%s\\n' "$config_meta"
+          if printf '%s' "$config_meta" | grep -q 'vite-plugin-pwa'; then
+            echo "::error::@lovable.dev/vite-tanstack-config depends on vite-plugin-pwa."
+            exit 1
+          fi
+
+          echo "=== @hookform/resolvers@5.2.2 Zod peer metadata ==="
+          npm view @hookform/resolvers@5.2.2 peerDependencies.zod
+          npm view @hookform/resolvers@5.2.2 peerDependenciesMeta.zod --json
       - name: TEMP apply dependency manifest changes, generate bun.lock, and print exact diff
         run: |
           set -euo pipefail
@@ -65,10 +94,15 @@ jobs:
           };
           delete packageJson.dependencies["vite-plugin-pwa"];
           delete packageJson.dependencies.zod;
-          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\n");
+          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
           NODE
 
-          bun install
+          # Non-frozen install requested for the CI-generated dependency update.
+          # --no-save prevents an unrelated full dependency refresh from rewriting bun.lock.
+          bun install --no-save
+
+          # Ask Bun to regenerate only the two package resolutions in scope.
+          bun update seroval zod --lockfile-only
 
           echo "=== Exact generated diff: git diff -- bun.lock package.json ==="
           git diff -- bun.lock package.json | tee /tmp/pocketvault-bun-lock-package.diff
@@ -80,17 +114,19 @@ jobs:
           base64 -w0 bun.lock
           echo
 
+          # Install exactly what the generated lockfile now describes.
+          bun install --frozen-lockfile
+
           node --input-type=module <<'NODE'
           import { existsSync, readFileSync } from "node:fs";
           import { createRequire } from "node:module";
-          import { dirname, join } from "node:path";
-
-          const rootRequire = createRequire(process.cwd() + "/package.json");
+          import { dirname } from "node:path";
+          import { fileURLToPath } from "node:url";
 
           function packageVersion(entryPath, expectedName) {
             let directory = dirname(entryPath);
             while (true) {
-              const manifest = join(directory, "package.json");
+              const manifest = directory + "/package.json";
               if (existsSync(manifest)) {
                 const parsed = JSON.parse(readFileSync(manifest, "utf8"));
                 if (parsed.name === expectedName) return parsed.version;
@@ -103,24 +139,27 @@ jobs:
           }
 
           for (const consumer of ["@tanstack/router-core", "@tanstack/start-client-core"]) {
-            const consumerEntry = rootRequire.resolve(consumer);
-            const consumerRequire = createRequire(consumerEntry);
-            const serovalEntry = consumerRequire.resolve("seroval");
-            const version = packageVersion(serovalEntry, "seroval");
-            console.log(consumer + " -> seroval@" + version + " (" + serovalEntry + ")");
-            if (version !== "1.6.11") {
-              throw new Error(consumer + " did not resolve seroval@1.6.11");
-            }
+            const consumerUrl = import.meta.resolve(consumer);
+            await import(consumer);
+            console.log(consumer + " resolves and imports from " + consumerUrl);
           }
 
-          const zodEntry = rootRequire.resolve("zod");
+          const routerCoreUrl = import.meta.resolve("@tanstack/router-core");
+          const routerRequire = createRequire(fileURLToPath(routerCoreUrl));
+          const serovalEntry = routerRequire.resolve("seroval");
+          const serovalVersion = packageVersion(serovalEntry, "seroval");
+          console.log("@tanstack/router-core -> seroval@" + serovalVersion + " (" + serovalEntry + ")");
+          if (serovalVersion !== "1.6.11") {
+            throw new Error("@tanstack/router-core did not resolve seroval@1.6.11");
+          }
+
+          const zodEntry = fileURLToPath(import.meta.resolve("zod"));
           const zodVersion = packageVersion(zodEntry, "zod");
           console.log("root zod resolution -> zod@" + zodVersion);
           if (zodVersion !== "4.6.6") {
             throw new Error("Zod did not resolve to 4.6.6");
           }
           NODE
-
       - name: Run dependency security audit (non-blocking)
         run: |
           set +e
