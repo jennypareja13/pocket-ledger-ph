@@ -26,8 +26,104 @@ jobs:
         with:
           bun-version: "1.4.5"
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - name: TEMP inspect Zod and vite-plugin-pwa references and registry metadata
+        run: |
+          set -euo pipefail
+
+          echo "=== Zod references in src/ and scripts/ ==="
+          grep -RInE 'zod' src scripts || true
+
+          echo "=== Zod references in tracked configuration files (including package.json) ==="
+          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\\.config\\.[^/]+|[^/]*\\.jsonc?$|[^/]*\\.ya?ml$|\\.npmrc$|\\.bunfig\\.toml$)' || true)
+          if [ "${#config_files[@]}" -gt 0 ]; then
+            grep -nHiE 'zod' "${config_files[@]}" || true
+          fi
+
+          echo "=== vite-plugin-pwa references in vite.config.ts, src/, scripts/, and CI workflows ==="
+          if grep -RInE 'vite-plugin-pwa|VitePWA' vite.config.ts src scripts .github/workflows; then
+            echo "::error::A first-party or CI reference to vite-plugin-pwa exists; do not remove it."
+            exit 1
+          else
+            echo "No vite-plugin-pwa or VitePWA references found in the requested paths."
+          fi
+
+          echo "=== @lovable.dev/vite-tanstack-config@2.26.5 dependency metadata ==="
+          npm view @lovable.dev/vite-tanstack-config@2.26.5 dependencies peerDependencies optionalDependencies --json
+
+          echo "=== @hookform/resolvers@5.2.2 Zod peer metadata ==="
+          npm view @hookform/resolvers@5.2.2 peerDependencies.zod
+          npm view @hookform/resolvers@5.2.2 peerDependenciesMeta.zod --json
+
+      - name: TEMP apply dependency manifest changes, generate bun.lock, and print exact diff
+        run: |
+          set -euo pipefail
+
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+
+          const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+          packageJson.overrides = {
+            ...packageJson.overrides,
+            seroval: "1.6.11",
+            zod: "4.6.6",
+          };
+          delete packageJson.dependencies["vite-plugin-pwa"];
+          delete packageJson.dependencies.zod;
+          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
+          NODE
+
+          bun install
+
+          echo "=== Exact generated diff: git diff -- bun.lock package.json ==="
+          git diff -- bun.lock package.json | tee /tmp/pocketvault-bun-lock-package.diff
+
+          echo "=== Generated package.json (base64 transfer copy) ==="
+          base64 -w0 package.json
+          echo
+          echo "=== Generated bun.lock (base64 transfer copy) ==="
+          base64 -w0 bun.lock
+          echo
+
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync } from "node:fs";
+          import { createRequire } from "node:module";
+          import { dirname, join } from "node:path";
+
+          const rootRequire = createRequire(process.cwd() + "/package.json");
+
+          function packageVersion(entryPath, expectedName) {
+            let directory = dirname(entryPath);
+            while (true) {
+              const manifest = join(directory, "package.json");
+              if (existsSync(manifest)) {
+                const parsed = JSON.parse(readFileSync(manifest, "utf8"));
+                if (parsed.name === expectedName) return parsed.version;
+              }
+              const parent = dirname(directory);
+              if (parent === directory) break;
+              directory = parent;
+            }
+            throw new Error("Could not find package.json for " + expectedName);
+          }
+
+          for (const consumer of ["@tanstack/router-core", "@tanstack/start-client-core"]) {
+            const consumerEntry = rootRequire.resolve(consumer);
+            const consumerRequire = createRequire(consumerEntry);
+            const serovalEntry = consumerRequire.resolve("seroval");
+            const version = packageVersion(serovalEntry, "seroval");
+            console.log(consumer + " -> seroval@" + version + " (" + serovalEntry + ")");
+            if (version !== "1.6.11") {
+              throw new Error(consumer + " did not resolve seroval@1.6.11");
+            }
+          }
+
+          const zodEntry = rootRequire.resolve("zod");
+          const zodVersion = packageVersion(zodEntry, "zod");
+          console.log("root zod resolution -> zod@" + zodVersion);
+          if (zodVersion !== "4.6.6") {
+            throw new Error("Zod did not resolve to 4.6.6");
+          }
+          NODE
 
       - name: Run dependency security audit (non-blocking)
         run: |
