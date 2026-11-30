@@ -16,7 +16,7 @@ The following changes are merged to `main`:
 - Reimbursement functionality removal (PR #13).
 - BNPL purchase details in payment history (PR #24).
 - BNPL in-app reminder panels (PR #25).
-- Database grant and public default-privilege hardening migrations (PR #26). The owner reports that both migrations have been applied to the database. This document does not independently inspect the database. The migrations do not alter RLS policies, FORCE RLS, or the `push_record` function; see `docs/security/pr-a-database-hardening.md`.
+- Database grant and public default-privilege hardening migrations (PR #26). Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. The migrations do not alter RLS policies, FORCE RLS, or the `push_record` function; see `docs/security/pr-a-database-hardening.md`.
 - Offline app shell and service worker support (PR #27). **Opt-in only; default OFF.** Registration requires explicit local opt-in. This is not a claim that offline support is enabled for users.
 - Privacy consent gate, privacy notice version `2026-11-v1`, and password reset flow (PR #28). PR #30 updates the notice to version `2026-11-v2`. Required Auth dashboard configuration and real-device verification are separate manual checks and are not confirmed here.
 - Repository hygiene (PR #29): weekly Dependabot updates, pinned Bun 1.4.5, and a non-blocking dependency audit. No packages were upgraded.
@@ -39,7 +39,7 @@ PRs #29–#32 are merged. PR #33 (local data wipe) was **closed unmerged** at th
 | PR 7a | Security/dependency status documentation | This docs-only PR |
 | PR 7b | Narrow dependency remediation | Separate PR; requires owner approval before merge |
 
-PRs 5 and 6 are deferred indefinitely because PocketVault is currently used by a small, closed group, there are no shared devices, and new sign-ups are turned off. This is a scoped risk decision, not a claim that the deferred controls are unnecessary for a broader or less trusted deployment.
+PRs 5 and 6 are deferred indefinitely because PocketVault is used by a small, closed group; assumed: members use their own devices; and new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed). The deferral depends on both the device-use assumption and the planned sign-up restriction. Revisit the deferral if either does not hold. This is a scoped risk decision, not a claim that the deferred controls are unnecessary for a broader or less trusted deployment.
 
 No migration is to be applied by this workflow.
 
@@ -66,7 +66,7 @@ No major upgrades and no new packages are permitted in PR 7b. PR 7b must remain 
 
 ## Current security posture and known gaps
 
-- **Database grants:** PR #26 is merged. The owner reports migrations 0002 and 0003 have been applied. PR #26 did not change RLS policies, enable FORCE RLS, change `push_record`, or revoke default function EXECUTE privileges. Do not describe this as complete database security.
+- **Database grants:** PR #26 is merged. Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, enable FORCE RLS, change `push_record`, or revoke default function EXECUTE privileges. Do not describe this as complete database security.
 - **Offline storage:** PR #27 is merged, but the service worker is opt-in and default OFF. Do not enable it by default. If offline support is ever turned on, service-worker exclusions for `/reset-password` and `/privacy-notice` must be addressed first.
 - **Consent and recovery:** PR #28 provides the consent gate and password reset flow. PR #30 changes the notice version to `2026-11-v2`, so accounts with v1 consent must accept the updated notice again. Auth provider settings and real-device flows still need manual verification.
 - **Chart CSS injection:** PR #30 validates chart IDs, custom-property keys, and supported color syntax before generating the style element. Unsupported values are dropped.
