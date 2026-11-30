@@ -40,7 +40,7 @@ jobs:
           echo "No Zod references found in src/ or scripts/."
 
           echo "=== Zod references in tracked configuration files (including package.json) ==="
-          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\\.config\\.[^/]+|[^/]*\\.jsonc?$|[^/]*\\.ya?ml$|\\.npmrc$|\\.bunfig\\.toml$)' | grep -v '^.github/workflows/ci\\.yml$' || true)
+          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\.config\.[^/]+|[^/]*\.jsonc?$|[^/]*\.ya?ml$|\.npmrc$|\.bunfig\.toml$)' | grep -v '^.github/workflows/ci\.yml$' || true)
           if [ "${#config_files[@]}" -gt 0 ]; then
             config_hits="$(grep -nHiE 'zod' "${config_files[@]}" || true)"
             printf '%s\n' "$config_hits"
@@ -72,6 +72,8 @@ jobs:
           fi
 
           echo "=== @hookform/resolvers@5.2.2 Zod peer metadata ==="
+          npm view @hookform/resolvers@5.2.2 peerDependencies --json
+          npm view @hookform/resolvers@5.2.2 peerDependenciesMeta --json
           npm view @hookform/resolvers@5.2.2 peerDependencies.zod
           npm view @hookform/resolvers@5.2.2 peerDependenciesMeta.zod --json
       - name: TEMP apply dependency manifest changes, generate bun.lock, and print exact diff
