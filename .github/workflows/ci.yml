@@ -34,7 +34,7 @@ jobs:
           grep -RInE 'zod' src scripts || true
 
           echo "=== Zod references in tracked configuration files (including package.json) ==="
-          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\\.config\\.[^/]+|[^/]*\\.jsonc?$|[^/]*\\.ya?ml$|\\.npmrc$|\\.bunfig\\.toml$)' || true)
+          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\.config\.[^/]+|[^/]*\.jsonc?$|[^/]*\.ya?ml$|\.npmrc$|\.bunfig\.toml$)' || true)
           if [ "${#config_files[@]}" -gt 0 ]; then
             grep -nHiE 'zod' "${config_files[@]}" || true
           fi
@@ -69,7 +69,7 @@ jobs:
           };
           delete packageJson.dependencies["vite-plugin-pwa"];
           delete packageJson.dependencies.zod;
-          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
+          writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\n");
           NODE
 
           bun install
