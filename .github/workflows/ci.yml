@@ -34,26 +34,22 @@ jobs:
           grep -RInE 'zod' src scripts || true
 
           echo "=== Zod references in tracked configuration files (including package.json) ==="
-          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\.config\.[^/]+|[^/]*\.jsonc?$|[^/]*\.ya?ml$|\.npmrc$|\.bunfig\.toml$)' || true)
+          mapfile -t config_files < <(git ls-files | grep -Ei '(^|/)([^/]*config[^/]*|[^/]*\.config\.[^/]+|[^/]*\.jsonc?$|[^/]*\.ya?ml$|\.npmrc$|\.bunfig\.toml$)' | grep -v '^.github/workflows/ci\.yml$' || true)
           if [ "${#config_files[@]}" -gt 0 ]; then
             grep -nHiE 'zod' "${config_files[@]}" || true
           fi
 
           echo "=== vite-plugin-pwa references in vite.config.ts, src/, scripts/, and CI workflows ==="
-          if grep -RInE 'vite-plugin-pwa|VitePWA' vite.config.ts src scripts .github/workflows; then
-            echo "::error::A first-party or CI reference to vite-plugin-pwa exists; do not remove it."
+          if grep -RInE 'vite-plugin-pwa|VitePWA' vite.config.ts src scripts .github/workflows --exclude=ci.yml; then
+            echo "::error::A first-party, config, or non-temporary CI reference to vite-plugin-pwa exists; do not remove it."
+            exit 1
+          fi
+          if git show HEAD^1:.github/workflows/ci.yml | grep -nE 'vite-plugin-pwa|VitePWA'; then
+            echo "::error::The base CI workflow references vite-plugin-pwa; do not remove it."
             exit 1
           else
-            echo "No vite-plugin-pwa or VitePWA references found in the requested paths."
+            echo "No vite-plugin-pwa or VitePWA references found in source, scripts, other CI workflows, or the base CI workflow."
           fi
-
-          echo "=== @lovable.dev/vite-tanstack-config@2.26.5 dependency metadata ==="
-          npm view @lovable.dev/vite-tanstack-config@2.26.5 dependencies peerDependencies optionalDependencies --json
-
-          echo "=== @hookform/resolvers@5.2.2 Zod peer metadata ==="
-          npm view @hookform/resolvers@5.2.2 peerDependencies.zod
-          npm view @hookform/resolvers@5.2.2 peerDependenciesMeta.zod --json
-
       - name: TEMP apply dependency manifest changes, generate bun.lock, and print exact diff
         run: |
           set -euo pipefail
