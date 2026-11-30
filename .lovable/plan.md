@@ -37,12 +37,12 @@ Earlier merged product work includes PR #8 reminder schedule engine, PR #9 even-
 | PR 2 docs follow-up | Merged (#31) | Corrected implementation status |
 | PR 3 — security headers | Merged (#32) | Headers, report-only CSP, safe SSR error responses |
 | PR 4 — local data wipe | PR #33 closed unmerged | Branch retained; no wipe feature merged |
-| PR 5 — service-worker exclusions | Deferred indefinitely | Small closed user group; no shared devices; sign-ups off |
-| PR 6 — server-side size/row limits | Deferred indefinitely | Small closed user group; no shared devices; sign-ups off |
+| PR 5 — service-worker exclusions | Deferred indefinitely | Small closed user group; assumed: members use their own devices; sign-ups off |
+| PR 6 — server-side size/row limits | Deferred indefinitely | Small closed user group; assumed: members use their own devices; sign-ups off |
 | PR 7a — docs-only audit triage | Separate PR | May self-merge after exact-head CI passes |
 | PR 7b — narrow dependency remediation | Separate PR | Owner approval required before merge |
 
-PRs 5 and 6 are deferred indefinitely because PocketVault is used by a small closed group, users do not share devices, and new sign-ups are turned off. Reassess this decision before opening sign-ups, supporting shared devices, or expanding to a broader/untrusted user population.
+PRs 5 and 6 are deferred indefinitely because PocketVault is used by a small closed group; assumed: members use their own devices; and new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed). The deferral depends on both the device-use assumption and the planned sign-up restriction. Revisit the deferral if either does not hold, including if members share devices or new sign-ups remain enabled. Reassess before expanding to a broader or less trusted user population.
 
 No live database migration is part of PR 7.
 
