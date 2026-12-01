@@ -49,7 +49,7 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain("Pay");
     expect(page).toContain("scrollToPlatformPayments");
     expect(page).toContain('window.matchMedia("(prefers-reduced-motion: reduce)")');
-    expect(page).toContain('heading?.focus({ preventScroll: true })');
+    expect(page).toContain("heading?.focus({ preventScroll: true })");
   });
 
   it("uses a BNPL-only top-center Sonner toaster with explicit horizontal swipes and a close button", () => {
