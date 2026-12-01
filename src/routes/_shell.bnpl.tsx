@@ -131,7 +131,8 @@ function BnplPage() {
       />
       <Panel title="BNPL monthly budget" className="mb-4">
         <p className="text-sm text-muted-foreground">
-          Set one monthly limit shared by all BNPL providers. This budget is separate from category budgets.
+          Set one monthly limit shared by all BNPL providers. This budget is separate from category
+          budgets.
         </p>
         <form onSubmit={saveBudget} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
@@ -152,7 +153,9 @@ function BnplPage() {
             </Field>
             <p id="bnpl-budget-feedback" className="mt-1 min-h-5 text-xs" aria-live="polite">
               {budgetTouched && budgetState.invalid ? (
-                <span className="text-destructive">Enter a valid amount with up to two decimal places.</span>
+                <span className="text-destructive">
+                  Enter a valid amount with up to two decimal places.
+                </span>
               ) : budgetSaved ? (
                 <span className="text-teal-600 dark:text-teal-300">Saved ✓</span>
               ) : null}
@@ -248,7 +251,12 @@ function BnplPage() {
                     <p className="text-xs text-muted-foreground">
                       {p.paidCount} of {p.total} paid
                     </p>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setEditingPlan(p.plan)}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setEditingPlan(p.plan)}
+                    >
                       <Pencil className="size-3.5" /> Edit
                     </Button>
                   </div>
