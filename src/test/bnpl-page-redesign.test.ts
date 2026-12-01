@@ -1,0 +1,79 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
+const page = read("src/routes/_shell.bnpl.tsx");
+const planDialog = read("src/components/app/bnpl-plan-dialog.tsx");
+const limits = read("src/lib/bnpl-limits.ts");
+const alerts = read("src/lib/bnpl-alerts.ts");
+const calculator = read("src/components/app/bnpl-cost-calculator.tsx");
+const reminder = read("src/components/app/BnplReminderPanel.tsx");
+
+describe("BNPL page redesign boundaries", () => {
+  it("keeps the required page order and puts Active plans before Platform payments", () => {
+    const limitsIndex = page.indexOf('<Panel title="My limits"');
+    const unpaidIndex = page.indexOf('label="Unpaid this month"');
+    const reminderIndex = page.indexOf("<BnplReminderPanel spaceId=");
+    const plansIndex = page.indexOf('<Panel title="Active plans"');
+    const paymentsIndex = page.indexOf('id="platform-payments"');
+    expect(limitsIndex).toBeGreaterThan(-1);
+    expect(limitsIndex).toBeLessThan(unpaidIndex);
+    expect(unpaidIndex).toBeLessThan(reminderIndex);
+    expect(reminderIndex).toBeLessThan(plansIndex);
+    expect(plansIndex).toBeLessThan(paymentsIndex);
+  });
+
+  it("keeps the monthly budget inside My limits and removes the separate budget card and old inline alert", () => {
+    expect(page).not.toContain('title="BNPL monthly budget"');
+    expect(page).not.toContain("Save BNPL budget");
+    expect(page).not.toContain("Remove budget");
+    expect(page).not.toContain('<Panel className="mb-4 border-warning/40 bg-warning/10">');
+    expect(page).toContain('label="BNPL monthly budget (₱)"');
+  });
+
+  it("does not read or show the legacy maximum outstanding value", () => {
+    expect(page).not.toContain("bnpl_max_outstanding");
+    expect(page).not.toContain("maxOutstanding");
+    expect(planDialog).not.toContain("bnpl_max_outstanding");
+    expect(planDialog).not.toContain("maximum outstanding BNPL balance");
+    expect(limits).not.toContain("maxOutstanding");
+    expect(alerts).not.toContain("maxOutstanding");
+  });
+
+  it("provides the calculator action, New plan, and Pay scroll action", () => {
+    expect(calculator).toContain('import { Calculator } from "lucide-react"');
+    expect(calculator).toContain("Before you buy");
+    expect(page).toContain("<BnplCostCalculator");
+    expect(page).toContain(">New plan</Button>");
+    expect(page).toContain(">Pay</Button>");
+    expect(page).toContain("scrollToPlatformPayments");
+    expect(page).toContain('window.matchMedia("(prefers-reduced-motion: reduce)")');
+    expect(page).toContain('heading?.focus({ preventScroll: true })');
+  });
+
+  it("uses a BNPL-only top-center Sonner toaster with explicit horizontal swipes and a close button", () => {
+    expect(page).toContain('id="bnpl-alerts"');
+    expect(page).toContain('position="top-center"');
+    expect(page).toContain('swipeDirections={["left", "right"]}');
+    expect(page).toContain("closeButton");
+    expect(page).toContain('toasterId: "bnpl-alerts"');
+    expect(page).toContain("duration: Infinity");
+    expect(page).toContain("dismissAlertToast(bnplAlertToastId");
+  });
+
+  it("keeps the due-soon reminder hidden when the reminder view has no items", () => {
+    expect(reminder).toContain("if (reminders.length === 0) return null");
+    expect(reminder).toContain('title="Due soon"');
+  });
+
+  it("keeps the overdue notice, month navigation, empty month copy and existing payment review action", () => {
+    expect(page).toContain("Overdue from earlier months");
+    expect(page).toContain("overduePlatformPaymentSummary");
+    expect(page).toContain("earliestUnpaidPlatformMonth");
+    expect(page).toContain('aria-label="Previous month"');
+    expect(page).toContain('aria-label="Next month"');
+    expect(page).toContain("Nothing due in {formatMonth(selectedMonth)}.");
+    expect(page).toContain("Review platform payment");
+  });
+});
