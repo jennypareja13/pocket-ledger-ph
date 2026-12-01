@@ -93,7 +93,7 @@ function Transactions() {
           onAnchorChange={setAnchor}
         />
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Activity insights">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Transaction insights">
         <Stat label="Income" value={insights.income} tone="income" hint={periodLabel} />
         <Stat label="Expenses" value={insights.expense} tone="expense" hint={periodLabel} />
         <Stat
