@@ -95,7 +95,7 @@ function Dashboard() {
           label="Net cash flow"
           value={t.net}
           tone="net"
-          hint="Excludes transfer amounts & loan principal/repayments"
+          hint="Only reportable income and expense entries"
         />
       </div>
 
