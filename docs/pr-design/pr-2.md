@@ -1,7 +1,0 @@
-# PR 2 design note — BNPL overspending alerts
-
-- Files to touch: src/routes/_shell.bnpl.tsx (render/dismiss the BNPL-page-only banner), src/lib/bnpl-alerts.ts (pure alert thresholds and dismissal-key helper), src/test/bnpl-alerts.test.ts, and focused UI/storage tests if the existing test setup supports them. No Home, Budgets, or Settings changes.
-- Data location: dismissal is stored in browser localStorage under a versioned key scoped to the current Main Space ID and Asia/Manila YYYY-MM month. It is device-local UI state, not ledger data; no synced record, new field, record kind, migration, or export impact.
-- Calculations: use the BNPL page's selected month and existing unpaid installment remainder values (partial payments reduce the amount; cancelled plans are excluded). Compare the monthly unpaid obligations against the existing Main Space bnpl_budget. Show the 80% threshold, the 100% threshold, and when due obligations exceed the budget remaining after those obligations.
-- Edge cases: no budget and zero budget produce no percentage warning; partial payments reduce obligations; cancelled plans are excluded; month matching uses validated YYYY-MM civil dates without UTC conversion; dismissal applies only to that space and month and resets automatically when the selected month changes.
-- Privacy: render only when BNPL is enabled in the active Main Space. All new alert UI is on the BNPL page only. No Home banner, push notification, or reminder mutation.
