@@ -10,7 +10,7 @@ import { PeriodFilter } from "@/components/app/PeriodFilter";
 import { APP_NAME } from "@/lib/config";
 import { formatPeriodLabel, periodDateRange, todayManila, type DatePeriod } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
-import { homeSpaceOverview, spaceCash } from "@/lib/selectors";
+import { accountBalance, homeSpaceOverview, spaceCash } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
 import { CoinStack } from "@/components/app/illustrations";
 
@@ -44,6 +44,7 @@ function Dashboard() {
   const cash = spaceCash(spaceId, snap.accounts, snap.transactions);
   const managed = homeSpaceOverview(spaceId, snap.spaces);
   const isManaged = space.data.type === "managed";
+  const activeAccounts = accounts.filter((a) => !a.data.archived);
 
   return (
     <>
@@ -68,17 +69,45 @@ function Dashboard() {
           <Stat
             label={isManaged ? "Fund cash on hand" : "Available balance"}
             value={cash}
-            hint={`${accounts.filter((a) => !a.data.archived).length} account(s)`}
+            hint={`${activeAccounts.length} active account(s)`}
             footer={
-              !isManaged && (
-                <Link
-                  to="/accounts"
-                  className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-[#CCF8FF] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCF8FF]"
-                >
-                  Manage accounts
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-              )
+              <div className="relative z-10 mt-2 space-y-2">
+                {activeAccounts.length === 0 ? (
+                  <Link
+                    to="/accounts"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-[#CCF8FF] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCF8FF]"
+                  >
+                    Add an account
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                ) : (
+                  <>
+                    <ul className="space-y-1.5">
+                      {activeAccounts.slice(0, 4).map((account) => (
+                        <li
+                          key={account.id}
+                          className="flex min-w-0 items-center justify-between gap-3 text-xs"
+                        >
+                          <span className="truncate text-white/80">{account.data.name}</span>
+                          <span className="num shrink-0 font-semibold text-white">
+                            {formatPHP(accountBalance(account.id, snap.transactions))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {activeAccounts.length > 4 && (
+                      <p className="text-xs text-white/80">+{activeAccounts.length - 4} more</p>
+                    )}
+                    <Link
+                      to="/accounts"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-[#CCF8FF] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCF8FF]"
+                    >
+                      Manage accounts
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
+                  </>
+                )}
+              </div>
             }
             tone={isManaged ? "managed" : undefined}
             variant="hero"
@@ -86,12 +115,14 @@ function Dashboard() {
         </div>
         <Stat label="Income" value={t.income} tone="income" hint={periodLabel} />
         <Stat label="Expenses" value={t.expense} tone="expense" hint={periodLabel} />
-        <Stat
-          label="Net cash flow"
-          value={t.net}
-          tone="net"
-          hint="Only reportable income and expense entries"
-        />
+        <div className="col-span-2 lg:col-span-1">
+          <Stat
+            label="Net cash flow"
+            value={t.net}
+            tone="net"
+            hint="Only reportable income and expense entries"
+          />
+        </div>
       </div>
 
       {managed.length > 0 && (
@@ -110,7 +141,7 @@ function Dashboard() {
         </Panel>
       )}
 
-      <div className="mt-4">
+      <div className="mt-4 w-full">
         <Panel
           title="Recent transactions"
           action={
