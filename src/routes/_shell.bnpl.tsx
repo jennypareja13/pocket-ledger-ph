@@ -198,9 +198,7 @@ function BnplPage() {
     if (!spaceId) return;
     for (const type of BNPL_ALERT_TYPES) {
       const id = bnplAlertToastId(spaceId, v.month, type);
-      const candidate = v.enabled
-        ? alertCandidates.find((item) => item.type === type)
-        : undefined;
+      const candidate = v.enabled ? alertCandidates.find((item) => item.type === type) : undefined;
       if (!candidate) {
         if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
         continue;
@@ -350,10 +348,7 @@ function BnplPage() {
               budget={savedBudget}
               allowance={savedAllowance}
             />
-            <Button
-              className="min-w-0 flex-1 sm:flex-none"
-              onClick={() => setCreating(true)}
-            >
+            <Button className="min-w-0 flex-1 sm:flex-none" onClick={() => setCreating(true)}>
               <Plus /> New plan
             </Button>
             <Button
@@ -440,7 +435,10 @@ function BnplPage() {
               </div>
             </form>
             {adviceOpen && (
-              <div className="mt-4 space-y-3 rounded-xl border border-border/80 bg-muted/30 p-4" aria-live="polite">
+              <div
+                className="mt-4 space-y-3 rounded-xl border border-border/80 bg-muted/30 p-4"
+                aria-live="polite"
+              >
                 {suggestedMaximum === null ? (
                   <p className="text-sm text-muted-foreground">
                     Add your monthly allowance to see a suggested maximum.
@@ -553,11 +551,7 @@ function BnplPage() {
         <Stat
           label="Budget left this month"
           value={savedBudget === undefined ? 0 : savedBudget - v.committed}
-          hint={
-            savedBudget === undefined
-              ? "Set a budget in My limits"
-              : `of ${formatPHP(savedBudget)}`
-          }
+          hint={savedBudget === undefined ? "Set a budget in My limits" : `of ${formatPHP(savedBudget)}`}
         />
         <Stat label="Still owed in total" value={v.outstanding} />
       </div>
@@ -601,7 +595,11 @@ function BnplPage() {
         )}
       </Panel>
 
-      <section id="platform-payments" aria-labelledby="platform-payments-heading" className="scroll-mt-24 space-y-4">
+      <section
+        id="platform-payments"
+        aria-labelledby="platform-payments-heading"
+        className="scroll-mt-24 space-y-4"
+      >
         {overdue && earliestUnpaidMonth && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
             <div className="min-w-0">
@@ -661,12 +659,13 @@ function BnplPage() {
           ) : (
             <div className="space-y-4">
               {selectedGroups.map((group) => (
-                <section key={group.id} className="space-y-3 rounded-xl border border-border/80 p-3">
+                <section
+                  key={group.id}
+                  className="space-y-3 rounded-xl border border-border/80 p-3"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="font-semibold">{group.provider}</h3>
-                    <p className="num text-sm font-semibold">
-                      {formatPHP(group.total)} remaining
-                    </p>
+                    <p className="num text-sm font-semibold">{formatPHP(group.total)} remaining</p>
                   </div>
                   <ul className="divide-y divide-border/70">
                     {group.items.map((item) => (
