@@ -10,8 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { APP_NAME } from "@/lib/config";
 import { addMonths, currentMonth, formatMonth } from "@/lib/dates";
 import { centsToInput, formatPHP, parseAmount } from "@/lib/money";
-import { bnplEnabled } from "@/lib/bnpl-actions";
-import { budgetRows, mainSpaces } from "@/lib/selectors";
+import { budgetRows } from "@/lib/selectors";
 import { saveCustomBudget } from "@/lib/module-actions";
 import type { Budget } from "@/lib/types";
 
@@ -29,7 +28,7 @@ export const Route = createFileRoute("/_shell/budgets")({
   component: Budgets,
 });
 function Budgets() {
-  const { store, snap } = useApp();
+  const { store } = useApp();
   const { spaceId, space, categories, budgets, transactions } = useSpace();
   const [month, setMonth] = useState(currentMonth());
   const [open, setOpen] = useState(false);
