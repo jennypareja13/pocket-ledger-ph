@@ -28,13 +28,15 @@ import { createLoan, deleteLoan, saveTransaction, type TxInput } from "@/lib/act
 import { buildEntries } from "@/lib/ledger";
 import { centsToInput, formatPHP, parseAmount, parseSignedAmount } from "@/lib/money";
 import { todayManila } from "@/lib/dates";
-import { loanOutstanding, ordinaryLoans } from "@/lib/selectors";
+import { loanOutstanding, ordinaryLoans, repayableLoans } from "@/lib/selectors";
 import type { BorrowerData, LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "transfer", label: "Transfer" },
+  { value: "lend", label: "Lent out" },
+  { value: "loan_repayment", label: "Paid back" },
 ];
 
 type TxTabOptions = {
@@ -46,7 +48,7 @@ export function availableTxTabs({ edit, preset }: TxTabOptions): TxType[] {
   const specialType = edit?.data.type ?? preset?.type;
   return specialType === "lend" || specialType === "loan_repayment"
     ? [specialType]
-    : ["expense", "income", "transfer"];
+    : ["expense", "income", "transfer", "lend", "loan_repayment"];
 }
 
 export function TxDialog() {
@@ -82,8 +84,10 @@ export function TxDialog() {
       (c) => c.data.type === t && (!c.data.archived || c.id === edit?.data.category_id),
     );
   const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
-  const openLoans = ordinaryLoans(loans).filter(
-    (l) => !l.data.settled_at || l.id === edit?.data.loan_id,
+  const openLoans = repayableLoans(
+    loans,
+    snap.transactions,
+    edit?.data.type === "loan_repayment" ? edit.data.loan_id : undefined,
   );
   const borrowers = snap.borrowers.filter(
     (b) => !b.data.archived && (b.space_id === spaceId || b.space_id === null),
@@ -272,23 +276,37 @@ export function TxDialog() {
             aria-label="Transaction type"
             className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
           >
-            {TABS.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                role="tab"
-                aria-selected={type === t.value}
-                onClick={() => setType(t.value)}
-                className={cn(
-                  "rounded-md px-1 py-1.5 text-xs font-medium transition-colors",
-                  type === t.value
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
+            {TABS.filter((t) => tabs.includes(t.value)).map((t) => {
+              const disabled = t.value === "loan_repayment" && openLoans.length === 0;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === t.value}
+                  disabled={disabled}
+                  onClick={() => setType(t.value)}
+                  className={cn(
+                    "min-h-11 rounded-md px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                    type === t.value
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!edit && tabs.length > 1 && (
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              Lent out and Paid back track money owed to you. They are not income or expenses.
+            </p>
+            {openLoans.length === 0 && (
+              <p className="text-xs text-muted-foreground">Nobody owes you money right now</p>
+            )}
           </div>
         )}
         {activeAccounts.length === 0 ? (
