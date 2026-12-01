@@ -256,7 +256,9 @@ function BnplPage() {
                 aria-invalid={limitsTouched && maxOutstandingState.invalid}
               />
               {limitsTouched && maxOutstandingState.invalid && (
-                <p className="mt-1 text-xs text-destructive">Enter a valid amount or leave it empty.</p>
+                <p className="mt-1 text-xs text-destructive">
+                  Enter a valid amount or leave it empty.
+                </p>
               )}
             </Field>
           </div>
