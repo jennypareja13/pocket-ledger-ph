@@ -272,8 +272,13 @@ export function BnplPlanDialog({
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
           {limitImpact?.needsConfirmation && confirmOverage && (
-            <div role="alert" className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3">
-              <p className="text-sm font-medium">This plan would go over one or more of your limits:</p>
+            <div
+              role="alert"
+              className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
+            >
+              <p className="text-sm font-medium">
+                This plan would go over one or more of your limits:
+              </p>
               {limitImpact.outstandingOverBy > 0 && (
                 <p className="text-sm">
                   It would put you {formatPHP(limitImpact.outstandingOverBy)} over your maximum
@@ -286,7 +291,9 @@ export function BnplPlanDialog({
                   BNPL budget.
                 </p>
               )}
-              <p className="text-sm text-muted-foreground">You can still add the plan if you choose.</p>
+              <p className="text-sm text-muted-foreground">
+                You can still add the plan if you choose.
+              </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmOverage(false)}>
                   Go back
