@@ -244,7 +244,6 @@ describe("loan_id transaction type safety", () => {
     },
   );
 
-
   it("rejects an ordinary transaction save that carries a loan_id", async () => {
     const { store, space, cash, snap } = await setup();
     const initialTransactionCount = snap().transactions.length;

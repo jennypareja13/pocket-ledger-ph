@@ -107,8 +107,7 @@ export function TxDialog() {
     } else {
       const p = txDialog.preset ?? {};
       setType(
-        p.type === "income" || p.type === "transfer" || p.type === "expense" ? p.type
-          : "expense",
+        p.type === "income" || p.type === "transfer" || p.type === "expense" ? p.type : "expense",
       );
       setF({
         date: todayManila(),
