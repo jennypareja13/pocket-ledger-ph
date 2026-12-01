@@ -86,6 +86,8 @@ export function validateRecord(raw: unknown, opts: { idPolicy: "uuid" | "any" })
       text("parent_space_id", true);
       if (d["purpose"] !== undefined) errors.push("purpose is no longer supported");
       money("bnpl_budget", 0, true);
+      money("bnpl_monthly_allowance", 0, true);
+      money("bnpl_max_outstanding", 0, true);
       if (d["modules"] !== undefined) {
         if (!isPlainObject(d["modules"])) errors.push("modules must be an object");
         else

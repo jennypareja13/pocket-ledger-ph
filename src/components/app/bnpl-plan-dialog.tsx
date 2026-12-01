@@ -1,16 +1,16 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { Field, Select } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BNPL_MAX_MONTHS, budgetImpact, scheduleDates, type Installment } from "@/lib/bnpl";
+import { BNPL_MAX_MONTHS, monthOf, scheduleDates, type Installment } from "@/lib/bnpl";
 import { createPlan } from "@/lib/bnpl-actions";
-import { evenSplit } from "@/lib/bnpl-view";
-import { formatMonth, todayManila } from "@/lib/dates";
+import { bnplView, evenSplit } from "@/lib/bnpl-view";
+import { todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP, parseAmount } from "@/lib/money";
-import { bnplPaidIds, bnplPlans } from "@/lib/selectors";
+import { bnplNewPlanLimitImpact } from "@/lib/bnpl-limits";
 import { cn } from "@/lib/utils";
 
 const QUICK = [1, 3, 6, 12] as const;
@@ -42,25 +42,34 @@ export function BnplPlanDialog({
   const [split, setSplit] = useState("");
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [confirmOverage, setConfirmOverage] = useState(false);
 
   function resize(n: number, first = firstDue) {
     if (!Number.isSafeInteger(n) || n < 1 || n > BNPL_MAX_MONTHS) return;
+    setConfirmOverage(false);
     setMonths(n);
     setDates(scheduleDates(first, n));
     setAmounts((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? ""));
   }
   const parsed = amounts.map((a) => parseAmount(a));
   const total = parsed.reduce<number>((s, a) => s + (a ?? 0), 0);
-  const plans = space ? bnplPlans(space.id, snap.spaces, snap.loans) : [];
   const limit = space?.data.bnpl_budget;
-  const impact = useMemo(() => {
-    if (typeof limit !== "number" || parsed.some((a) => a === null)) return [];
-    const schedule = dates.map((d, i) => ({ id: String(i), due_date: d, amount: parsed[i] ?? 0 }));
-    const like = plans.map((p) => ({ data: { schedule: p.data.bnpl?.schedule ?? [] } }));
-    return budgetImpact(like, schedule, limit, bnplPaidIds(snap.transactions)).filter(
-      (m) => m.over,
-    );
-  }, [limit, parsed, dates, plans, snap.transactions]);
+  const currentView = space ? bnplView(snap, space.id, today) : null;
+  const limitImpact =
+    !currentView || parsed.some((amount) => amount === null || amount <= 0)
+      ? null
+      : bnplNewPlanLimitImpact({
+          currentOutstanding: currentView.outstanding,
+          newPlanTotal: total,
+          maxOutstanding: space?.data.bnpl_max_outstanding,
+          currentMonthDue: currentView.committed,
+          newMonthDue: dates.reduce(
+            (sum, dueDate, index) =>
+              monthOf(dueDate) === currentView.month ? sum + (parsed[index] ?? 0) : sum,
+            0,
+          ),
+          monthlyBudget: limit,
+        });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -70,6 +79,10 @@ export function BnplPlanDialog({
       return setErr("Enter an amount above zero for every installment.");
     const pt = purchaseTotal.trim() ? parseAmount(purchaseTotal) : undefined;
     if (pt === null) return setErr("Enter a valid purchase price, or leave it empty.");
+    if (limitImpact?.needsConfirmation && !confirmOverage) {
+      setConfirmOverage(true);
+      return;
+    }
     const schedule: Installment[] = dates.map((d, i) => ({
       id: crypto.randomUUID(),
       due_date: d,
@@ -202,6 +215,7 @@ export function BnplPlanDialog({
                 type="date"
                 value={firstDue}
                 onChange={(e) => {
+                  setConfirmOverage(false);
                   setFirstDue(e.target.value);
                   if (e.target.value) setDates(scheduleDates(e.target.value, months));
                 }}
@@ -221,6 +235,7 @@ export function BnplPlanDialog({
                 onClick={() => {
                   const t = parseAmount(split);
                   if (t === null) return setErr("Enter a total to split.");
+                  setConfirmOverage(false);
                   setAmounts(evenSplit(t, months).map(centsToInput));
                 }}
               >
@@ -236,7 +251,10 @@ export function BnplPlanDialog({
                   aria-label={`Installment ${i + 1} due date`}
                   type="date"
                   value={d}
-                  onChange={(e) => setDates((p) => p.map((x, j) => (j === i ? e.target.value : x)))}
+                  onChange={(e) => {
+                    setConfirmOverage(false);
+                    setDates((p) => p.map((x, j) => (j === i ? e.target.value : x)));
+                  }}
                 />
                 <Input
                   aria-label={`Installment ${i + 1} amount`}
@@ -244,19 +262,47 @@ export function BnplPlanDialog({
                   placeholder="0.00"
                   value={amounts[i] ?? ""}
                   className={cn(parsed[i] === null && amounts[i] && "border-destructive")}
-                  onChange={(e) =>
-                    setAmounts((p) => p.map((x, j) => (j === i ? e.target.value : x)))
-                  }
+                  onChange={(e) => {
+                    setConfirmOverage(false);
+                    setAmounts((p) => p.map((x, j) => (j === i ? e.target.value : x)));
+                  }}
                 />
               </div>
             ))}
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
-          {impact.length > 0 && (
-            <p className="rounded-lg bg-warning/15 p-3 text-sm text-foreground">
-              This goes over your BNPL budget in{" "}
-              {impact.map((m) => formatMonth(m.month)).join(", ")}. You can still save it.
-            </p>
+          {limitImpact?.needsConfirmation && confirmOverage && (
+            <div
+              role="alert"
+              className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
+            >
+              <p className="text-sm font-medium">
+                This plan would go over one or more of your limits:
+              </p>
+              {limitImpact.outstandingOverBy > 0 && (
+                <p className="text-sm">
+                  It would put you {formatPHP(limitImpact.outstandingOverBy)} over your maximum
+                  outstanding BNPL balance.
+                </p>
+              )}
+              {limitImpact.monthlyBudgetOverBy > 0 && (
+                <p className="text-sm">
+                  This month's due would be {formatPHP(limitImpact.monthlyBudgetOverBy)} over your
+                  BNPL budget.
+                </p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                You can still add the plan if you choose.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setConfirmOverage(false)}>
+                  Go back
+                </Button>
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Saving…" : "Add anyway"}
+                </Button>
+              </div>
+            </div>
           )}
           <Field label="Note (optional)" htmlFor="bp-note">
             <Input
@@ -271,9 +317,11 @@ export function BnplPlanDialog({
               {err}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save plan"}
-          </Button>
+          {!(limitImpact?.needsConfirmation && confirmOverage) && (
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? "Saving…" : limitImpact?.needsConfirmation ? "Review limits" : "Save plan"}
+            </Button>
+          )}
         </form>
       </DialogContent>
     </Dialog>

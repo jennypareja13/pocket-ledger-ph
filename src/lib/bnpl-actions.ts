@@ -66,6 +66,25 @@ export async function setBnplBudget(store: LedgerStore, mainId: string, centavos
   await applyValidated(store, [{ kind: "space", id: main.id, space_id: main.space_id, data }]);
 }
 
+export async function setBnplLimits(
+  store: LedgerStore,
+  mainId: string,
+  input: { monthlyAllowance: number | null; maxOutstanding: number | null },
+) {
+  const snap = store.getSnapshot();
+  const main = requireMain(snap, mainId);
+  if (!bnplEnabled(snap, mainId)) throw new Error("Enable BNPL before changing its limits.");
+  for (const value of [input.monthlyAllowance, input.maxOutstanding])
+    if (value !== null && !validMoney(value))
+      throw new Error("BNPL limits must be non-negative amounts in whole centavos.");
+  const data = { ...main.data };
+  if (input.monthlyAllowance === null) delete data.bnpl_monthly_allowance;
+  else data.bnpl_monthly_allowance = input.monthlyAllowance;
+  if (input.maxOutstanding === null) delete data.bnpl_max_outstanding;
+  else data.bnpl_max_outstanding = input.maxOutstanding;
+  await applyValidated(store, [{ kind: "space", id: main.id, space_id: main.space_id, data }]);
+}
+
 function feeCategory(snap: Snapshot, mainId: string, changes: Change[]): string {
   const existing = snap.categories.find(
     (category) =>
