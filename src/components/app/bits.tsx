@@ -55,12 +55,14 @@ export function Stat({
   label,
   value,
   hint,
+  footer,
   tone,
   variant,
 }: {
   label: string;
   value: number;
   hint?: ReactNode;
+  footer?: ReactNode;
   tone?: "income" | "expense" | "net" | "managed" | undefined;
   variant?: "hero";
 }) {
@@ -81,7 +83,8 @@ export function Stat({
       className={cn(
         "rounded-2xl border border-border/80 bg-card/85 p-4 shadow-soft",
         variant === "hero" &&
-          "stat-hero relative min-h-36 overflow-hidden border-white/20 bg-[image:var(--gradient-hero)] p-5 text-white shadow-[var(--glow)] backdrop-blur-sm",
+          "stat-hero relative min-h-36 overflow-hidden border-white/20 bg-[image:var(--gradient-hero)] text-white shadow-[var(--glow)] backdrop-blur-sm",
+        variant === "hero" && (footer ? "p-3" : "p-5"),
       )}
     >
       {variant === "hero" && (
@@ -102,7 +105,8 @@ export function Stat({
           className={cn(
             "num mt-2 text-2xl font-semibold",
             color,
-            variant === "hero" && "text-3xl text-white sm:text-4xl",
+            variant === "hero" &&
+              (footer ? "text-3xl text-white" : "text-3xl text-white sm:text-4xl"),
           )}
         >
           {tone === "net" ? formatSignedPHP(value) : formatPHP(value)}
@@ -110,13 +114,14 @@ export function Stat({
         {hint && (
           <p
             className={cn(
-              "mt-1 text-xs",
+              footer ? "mt-0 text-xs" : "mt-1 text-xs",
               variant === "hero" ? "text-white/80" : "text-muted-foreground",
             )}
           >
             {hint}
           </p>
         )}
+        {footer}
       </div>
     </div>
   );
