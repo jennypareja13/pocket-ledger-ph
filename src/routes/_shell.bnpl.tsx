@@ -6,6 +6,7 @@ import { useApp, useSpace } from "@/components/app/AppProvider";
 import { Bar, Empty, Field, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
+import { BnplCostCalculator } from "@/components/app/bnpl-cost-calculator";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
 import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
 import { Button } from "@/components/ui/button";
@@ -213,9 +214,16 @@ function BnplPage() {
         title="Buy now, pay later"
         subtitle={`Payments are only marked paid when you confirm them. ${formatMonth(v.month)}.`}
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus /> New plan
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <BnplCostCalculator
+              currentMonthDue={v.committed}
+              budget={savedBudget}
+              allowance={savedAllowance}
+            />
+            <Button onClick={() => setCreating(true)}>
+              <Plus /> New plan
+            </Button>
+          </div>
         }
       />
       <Panel title="My limits" className="mb-4">
