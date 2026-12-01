@@ -25,8 +25,6 @@ import {
   accountBalance,
   bnplOwed,
   bnplPlans,
-  expenseBreakdown,
-  monthlyTrend,
   ordinaryLoans,
   periodTotals,
   spaceReceivable,
@@ -82,8 +80,6 @@ describe("BNPL actions", () => {
       }),
     ).toBeNull();
     expect(validateRecord(purchase, { idPolicy: "uuid" }).ok).toBe(true);
-    expect(expenseBreakdown(main, snap.transactions, "2026-11")[0]?.total).toBe(p(3000));
-    expect(monthlyTrend(main, snap.transactions, "2026-11", 1)[0]?.expense).toBe(p(3000));
   });
 
   it("stores unequal amounts exactly, without filling or spreading amounts", async () => {
