@@ -148,8 +148,8 @@ export function BnplCostCalculator({
                   <div>
                     <p className="text-xs text-muted-foreground">Extra cost</p>
                     <p className="num font-semibold">
-                      {formatPHP(cost.extraCost)} (
-                      {(cost.extraPercentHundredths / 100).toFixed(2)}%)
+                      {formatPHP(cost.extraCost)} ({(cost.extraPercentHundredths / 100).toFixed(2)}
+                      %)
                     </p>
                   </div>
                   <div>
