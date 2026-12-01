@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { evenSplit } from "@/lib/bnpl-view";
-import { calculateBeforeBuyCost, calculateBnplCostImpact, summarizeBnplPlanCost } from "@/lib/bnpl-cost";
+import {
+  calculateBeforeBuyCost,
+  calculateBnplCostImpact,
+  summarizeBnplPlanCost,
+} from "@/lib/bnpl-cost";
 
 describe("calculateBeforeBuyCost", () => {
   it("adds a per-installment fee and an optional late fee", () => {
