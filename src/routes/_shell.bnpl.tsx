@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
@@ -79,6 +79,7 @@ function BnplPage() {
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [dismissedAlertKeys, setDismissedAlertKeys] = useState<Set<string>>(() => new Set());
   const [dismissalsLoaded, setDismissalsLoaded] = useState(false);
+  const programmaticAlertDismissals = useRef(new Set<string>());
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
@@ -179,13 +180,18 @@ function BnplPage() {
     setDismissalsLoaded(true);
   }, [spaceId, v.month]);
 
+  function dismissAlertToast(id: string) {
+    programmaticAlertDismissals.current.add(id);
+    toast.dismiss(id);
+  }
+
   useEffect(() => {
     if (!spaceId || !v.enabled) return;
     for (const type of BNPL_ALERT_TYPES) {
       const id = bnplAlertToastId(spaceId, v.month, type);
       const candidate = alertCandidates.find((item) => item.type === type);
       if (!candidate) {
-        toast.dismiss(id);
+        dismissAlertToast(id);
         continue;
       }
       const dismissalKey = bnplAlertDismissalKey(spaceId, v.month, type);
@@ -197,6 +203,7 @@ function BnplPage() {
         duration: Infinity,
         closeButton: true,
         onDismiss: () => {
+          if (programmaticAlertDismissals.current.delete(id)) return;
           try {
             window.localStorage.setItem(dismissalKey, "1");
           } catch {
@@ -212,7 +219,7 @@ function BnplPage() {
     () => () => {
       if (!spaceId) return;
       for (const type of BNPL_ALERT_TYPES)
-        toast.dismiss(bnplAlertToastId(spaceId, v.month, type));
+        dismissAlertToast(bnplAlertToastId(spaceId, v.month, type));
     },
     [spaceId, v.month],
   );
