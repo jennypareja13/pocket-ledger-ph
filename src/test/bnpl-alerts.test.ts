@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bnplAlertDismissalKey,
+  isBnplAlertDismissed,
   bnplMonthUnpaidAmount,
   bnplOverspendingAlerts,
 } from "@/lib/bnpl-alerts";
@@ -55,11 +56,29 @@ describe("bnplOverspendingAlerts", () => {
 });
 
 describe("bnplAlertDismissalKey", () => {
-  it("scopes dismissal to one Main Space and month", () => {
+  it("preserves the legacy month-wide key and scopes typed keys by month and alert type", () => {
     const november = bnplAlertDismissalKey("space/1", "2026-11");
     expect(november).toBe("pocketvault:bnpl-alert-dismissed:v1:space%2F1:2026-11");
-    expect(bnplAlertDismissalKey("space/1", "2026-12")).not.toBe(november);
-    expect(bnplAlertDismissalKey("space/2", "2026-11")).not.toBe(november);
+    const eighty = bnplAlertDismissalKey("space/1", "2026-11", "80-percent");
+    const hundred = bnplAlertDismissalKey("space/1", "2026-11", "100-percent");
+    const left = bnplAlertDismissalKey("space/1", "2026-11", "budget-left");
+    expect(new Set([eighty, hundred, left]).size).toBe(3);
+    expect(bnplAlertDismissalKey("space/1", "2026-12", "80-percent")).not.toBe(eighty);
+    expect(bnplAlertDismissalKey("space/2", "2026-11", "80-percent")).not.toBe(eighty);
+  });
+
+  it("remembers dismissal for one alert type without dismissing the other types", () => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", "80-percent")]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "80-percent")).toBe(true);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "100-percent")).toBe(false);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-12", "80-percent")).toBe(false);
+    expect(isBnplAlertDismissed(dismissed, "space/2", "2026-11", "80-percent")).toBe(false);
+  });
+
+  it("honors an existing month-wide dismissal for backwards compatibility", () => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11")]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "80-percent")).toBe(true);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "100-percent")).toBe(true);
   });
 });
 
