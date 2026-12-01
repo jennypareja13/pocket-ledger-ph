@@ -257,9 +257,7 @@ describe("loan_id transaction type safety", () => {
         category_id: cat(snap(), space, (name) => name === "Food"),
         loan_id: "loan-1",
       }),
-    ).rejects.toThrow(
-      "Only lending, loan repayment, and BNPL transactions may reference a loan.",
-    );
+    ).rejects.toThrow("Only lending, loan repayment, and BNPL transactions may reference a loan.");
     expect(snap().transactions).toHaveLength(initialTransactionCount);
   });
 
