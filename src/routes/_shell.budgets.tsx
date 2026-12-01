@@ -163,7 +163,7 @@ function Budgets() {
                   value={bnplAmount}
                   onChange={(event) => {
                     setBnplDraft({ spaceId: space.id, value: event.target.value });
-                    setBnplSaved(false);
+                    setBnplSavedFor(undefined);
                   }}
                   placeholder="e.g. 5000"
                   required
