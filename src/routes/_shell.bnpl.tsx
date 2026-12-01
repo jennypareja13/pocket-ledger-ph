@@ -15,13 +15,14 @@ import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
 import { formatMonth, todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP } from "@/lib/money";
 import { bnplBudgetSaveState } from "@/lib/bnpl-budget-state";
-import { setBnplBudget } from "@/lib/bnpl-actions";
+import { setBnplBudget, setBnplLimits } from "@/lib/bnpl-actions";
 import {
   bnplAlertDismissalKey,
   bnplMonthUnpaidAmount,
   bnplOverspendingAlerts,
 } from "@/lib/bnpl-alerts";
 import { bnplPaidAmounts } from "@/lib/selectors";
+import { bnplLimitInputState, bnplLimitProgress } from "@/lib/bnpl-limits";
 import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
@@ -55,10 +56,20 @@ function BnplPage() {
   const [budgetSaved, setBudgetSaved] = useState(false);
   const [budgetTouched, setBudgetTouched] = useState(false);
   const [alertDismissed, setAlertDismissed] = useState(false);
+  const [allowanceDraft, setAllowanceDraft] = useState("");
+  const [maxOutstandingDraft, setMaxOutstandingDraft] = useState("");
+  const [limitsBusy, setLimitsBusy] = useState(false);
+  const [limitsTouched, setLimitsTouched] = useState(false);
   const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
   const today = todayManila();
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
+  const savedAllowance = space?.data.bnpl_monthly_allowance;
+  const savedMaxOutstanding = space?.data.bnpl_max_outstanding;
+  const allowanceState = bnplLimitInputState(allowanceDraft, savedAllowance, limitsBusy);
+  const maxOutstandingState = bnplLimitInputState(maxOutstandingDraft, savedMaxOutstanding, limitsBusy);
+  const allowanceProgress = bnplLimitProgress(v.committed, savedAllowance);
+  const outstandingProgress = bnplLimitProgress(v.outstanding, savedMaxOutstanding);
   const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
   const mainPlans = snap.loans
     .filter((plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl)
@@ -74,6 +85,14 @@ function BnplPage() {
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setBudgetSaved(false);
   }, [space?.id, savedBudget]);
+
+  useEffect(() => {
+    setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
+    setMaxOutstandingDraft(
+      typeof savedMaxOutstanding === "number" ? centsToInput(savedMaxOutstanding) : "",
+    );
+    setLimitsTouched(false);
+  }, [space?.id, savedAllowance, savedMaxOutstanding]);
 
   useEffect(() => {
     if (!alertDismissalKey) {
@@ -103,6 +122,33 @@ function BnplPage() {
     const timeout = window.setTimeout(() => setBudgetSaved(false), 2200);
     return () => window.clearTimeout(timeout);
   }, [budgetSaved]);
+
+  async function saveLimits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      !store ||
+      !space ||
+      !v.enabled ||
+      limitsBusy ||
+      allowanceState.invalid ||
+      maxOutstandingState.invalid ||
+      (!allowanceState.canSave && !maxOutstandingState.canSave)
+    )
+      return;
+    setLimitsBusy(true);
+    try {
+      await setBnplLimits(store, space.id, {
+        monthlyAllowance: allowanceState.amount,
+        maxOutstanding: maxOutstandingState.amount,
+      });
+      setLimitsTouched(false);
+      toast.success("My limits saved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save your limits.");
+    } finally {
+      setLimitsBusy(false);
+    }
+  }
 
   async function saveBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,6 +214,102 @@ function BnplPage() {
           </Button>
         }
       />
+      <Panel title="My limits" className="mb-4">
+        <p className="mb-4 text-sm text-muted-foreground">
+          Set personal reference amounts. These help you see how your current BNPL commitments compare.
+        </p>
+        <form onSubmit={saveLimits} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Monthly allowance (₱)" htmlFor="bnpl-monthly-allowance">
+              <Input
+                id="bnpl-monthly-allowance"
+                inputMode="decimal"
+                value={allowanceDraft}
+                onChange={(event) => {
+                  setAllowanceDraft(event.target.value);
+                  setLimitsTouched(true);
+                }}
+                placeholder="Optional"
+                aria-invalid={limitsTouched && allowanceState.invalid}
+              />
+              {limitsTouched && allowanceState.invalid && (
+                <p className="mt-1 text-xs text-destructive">Enter a valid amount or leave it empty.</p>
+              )}
+            </Field>
+            <Field
+              label="Maximum outstanding BNPL balance (₱)"
+              htmlFor="bnpl-max-outstanding"
+            >
+              <Input
+                id="bnpl-max-outstanding"
+                inputMode="decimal"
+                value={maxOutstandingDraft}
+                onChange={(event) => {
+                  setMaxOutstandingDraft(event.target.value);
+                  setLimitsTouched(true);
+                }}
+                placeholder="Optional"
+                aria-invalid={limitsTouched && maxOutstandingState.invalid}
+              />
+              {limitsTouched && maxOutstandingState.invalid && (
+                <p className="mt-1 text-xs text-destructive">Enter a valid amount or leave it empty.</p>
+              )}
+            </Field>
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={
+              limitsBusy ||
+              allowanceState.invalid ||
+              maxOutstandingState.invalid ||
+              (!allowanceState.canSave && !maxOutstandingState.canSave)
+            }
+          >
+            {limitsBusy ? "Saving…" : "Save my limits"}
+          </Button>
+        </form>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {allowanceProgress ? (
+            <div className="space-y-2">
+              <div className="flex justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">This month's due</span>
+                <span className="num font-medium">
+                  {formatPHP(v.committed)} / {formatPHP(allowanceProgress.limit)}
+                </span>
+              </div>
+              <Bar pct={allowanceProgress.percent} over={allowanceProgress.over} />
+              <p className="text-xs text-muted-foreground">
+                {allowanceProgress.percent}% of your monthly allowance
+                {allowanceProgress.over
+                  ? ` · ${formatPHP(allowanceProgress.amount - allowanceProgress.limit)} above it`
+                  : ""}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Set a monthly allowance to see this month's due against it.</p>
+          )}
+          {outstandingProgress ? (
+            <div className="space-y-2">
+              <div className="flex justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Outstanding BNPL balance</span>
+                <span className="num font-medium">
+                  {formatPHP(v.outstanding)} / {formatPHP(outstandingProgress.limit)}
+                </span>
+              </div>
+              <Bar pct={outstandingProgress.percent} over={outstandingProgress.over} />
+              <p className="text-xs text-muted-foreground">
+                {outstandingProgress.percent}% of your maximum
+                {outstandingProgress.over
+                  ? ` · ${formatPHP(outstandingProgress.amount - outstandingProgress.limit)} above it`
+                  : ""}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Set a maximum outstanding balance to see your current balance against it.</p>
+          )}
+        </div>
+      </Panel>
       {alerts && !alertDismissed && (
         <Panel className="mb-4 border-warning/40 bg-warning/10">
           <div className="flex items-start justify-between gap-3">
