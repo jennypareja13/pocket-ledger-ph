@@ -24,12 +24,12 @@ import { Card } from "@/components/app/illustrations";
 export const Route = createFileRoute("/_shell/transactions")({
   head: () => ({
     meta: [
-      { title: `Activity — ${APP_NAME}` },
+      { title: `All transactions — ${APP_NAME}` },
       {
         name: "description",
         content: "Review transactions and income and expense insights for a selected period.",
       },
-      { property: "og:title", content: `Activity — ${APP_NAME}` },
+      { property: "og:title", content: `All transactions — ${APP_NAME}` },
       {
         property: "og:description",
         content: "Review transactions and income and expense insights for a selected period.",
@@ -77,7 +77,7 @@ function Transactions() {
   return (
     <>
       <PageHeader
-        title="Activity"
+        title="All transactions"
         subtitle={space?.data.name}
         actions={
           <Button onClick={() => openTx()}>
