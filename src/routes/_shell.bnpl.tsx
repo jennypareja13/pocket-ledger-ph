@@ -60,9 +60,9 @@ function BnplPage() {
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
   const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
-  const mainPlans = snap.loans.filter(
-    (plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl,
-  );
+  const mainPlans = snap.loans
+    .filter((plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl)
+    .map((plan) => ({ data: { bnpl: plan.data.bnpl } }));
   const paidAmounts = bnplPaidAmounts(
     snap.transactions.filter((transaction) => transaction.space_id === spaceId),
   );
