@@ -68,7 +68,9 @@ export function overduePlatformPaymentSummary(
 /** Earliest month that still has at least one unpaid installment. */
 export function earliestUnpaidPlatformMonth(groups: readonly PlatformDueGroup[]): string | null {
   const months = groups.map((group) => group.month).filter(isMonth);
-  return months.length ? months.reduce((earliest, month) => (month < earliest ? month : earliest)) : null;
+  return months.length
+    ? months.reduce((earliest, month) => (month < earliest ? month : earliest))
+    : null;
 }
 
 /** Includes the current month so the page can default there even when no payment is due. */
