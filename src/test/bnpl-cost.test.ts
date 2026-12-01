@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evenSplit } from "@/lib/bnpl-view";
-import {
-  calculateBeforeBuyCost,
-  calculateBnplCostImpact,
-  summarizeBnplPlanCost,
-} from "@/lib/bnpl-cost";
+import { calculateBeforeBuyCost, calculateBnplCostImpact, summarizeBnplPlanCost } from "@/lib/bnpl-cost";
 
 describe("calculateBeforeBuyCost", () => {
   it("adds a per-installment fee and an optional late fee", () => {
@@ -44,9 +40,7 @@ describe("calculateBeforeBuyCost", () => {
         calculateBeforeBuyCost({ price: 1_000, installments, feeMode: "total" }),
       ).not.toBeNull();
     }
-    expect(
-      calculateBeforeBuyCost({ price: 0, installments: 3, feeMode: "total" }),
-    ).toBeNull();
+    expect(calculateBeforeBuyCost({ price: 0, installments: 3, feeMode: "total" })).toBeNull();
     expect(
       calculateBeforeBuyCost({
         price: 1_000,
