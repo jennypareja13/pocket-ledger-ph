@@ -327,9 +327,8 @@ export function BnplPlanDialog({
               className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
             >
               <p className="text-sm font-medium">
-                This plan would put this month's installments {formatPHP(
-                  limitImpact.monthlyBudgetOverBy,
-                )} over your BNPL budget.
+                This plan would put this month's installments{" "}
+                {formatPHP(limitImpact.monthlyBudgetOverBy)} over your BNPL budget.
               </p>
               <p className="text-sm text-muted-foreground">
                 You can still add the plan if you choose.
