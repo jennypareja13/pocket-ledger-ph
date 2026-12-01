@@ -60,9 +60,6 @@ export function BnplPlanDialog({
     !currentView || parsed.some((amount) => amount === null || amount <= 0)
       ? null
       : bnplNewPlanLimitImpact({
-          currentOutstanding: currentView.outstanding,
-          newPlanTotal: total,
-          maxOutstanding: space?.data.bnpl_max_outstanding,
           currentMonthDue: currentView.committed,
           newMonthDue: dates.reduce(
             (sum, dueDate, index) =>
@@ -330,20 +327,10 @@ export function BnplPlanDialog({
               className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
             >
               <p className="text-sm font-medium">
-                This plan would go over one or more of your limits:
+                This plan would put this month's installments {formatPHP(
+                  limitImpact.monthlyBudgetOverBy,
+                )} over your BNPL budget.
               </p>
-              {limitImpact.outstandingOverBy > 0 && (
-                <p className="text-sm">
-                  It would put you {formatPHP(limitImpact.outstandingOverBy)} over your maximum
-                  outstanding BNPL balance.
-                </p>
-              )}
-              {limitImpact.monthlyBudgetOverBy > 0 && (
-                <p className="text-sm">
-                  This month's due would be {formatPHP(limitImpact.monthlyBudgetOverBy)} over your
-                  BNPL budget.
-                </p>
-              )}
               <p className="text-sm text-muted-foreground">
                 You can still add the plan if you choose.
               </p>
