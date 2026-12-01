@@ -118,20 +118,28 @@ describe("BNPL platform month grouping and overdue visibility", () => {
 
   it("handles 1, 3, 6 and 12-month plans, partial payments, fully paid items and cancelled plans", () => {
     const view = bnplView(makeSnapshot(), "main", "2026-11-30");
-    expect(view.plans.map((item) => item.plan.data.bnpl?.months).sort((a, b) => (a ?? 0) - (b ?? 0)))
-      .toEqual([1, 3, 6, 12]);
+    expect(
+      view.plans
+        .map((item) => item.plan.data.bnpl?.months)
+        .sort((a, b) => (a ?? 0) - (b ?? 0)),
+    ).toEqual([1, 3, 6, 12]);
     expect(view.upcoming.some((item) => item.planId === "cancelled")).toBe(false);
     expect(view.upcoming.some((item) => item.installment.id === "three-2")).toBe(false);
     expect(view.upcoming.find((item) => item.installment.id === "three-1")).toMatchObject({
       paidAmount: 500,
       installment: { amount: 500, due_date: "2026-11-30" },
     });
-    expect(view.platformGroups.find((group) => group.month === "2026-11" && group.provider === "Shopee")?.total)
-      .toBe(1_500);
+    expect(
+      view.platformGroups.find(
+        (group) => group.month === "2026-11" && group.provider === "Shopee",
+      )?.total,
+    ).toBe(1_500);
   });
 
   it("summarizes every unpaid earlier-month item using its remaining amount", () => {
-    const groups = groupPlatformPaymentsByMonth(bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups);
+    const groups = groupPlatformPaymentsByMonth(
+      bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups,
+    );
     const flat = [...groups.values()].flat();
     expect(overduePlatformPaymentSummary(flat, "2026-12")).toEqual({
       count: 4,
@@ -147,13 +155,21 @@ describe("BNPL platform month grouping and overdue visibility", () => {
   });
 
   it("finds the earliest month with remaining installments and returns null when empty", () => {
-    const groups = [...groupPlatformPaymentsByMonth(bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups).values()].flat();
+    const groups = [
+      ...groupPlatformPaymentsByMonth(
+        bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups,
+      ).values(),
+    ].flat();
     expect(earliestUnpaidPlatformMonth(groups)).toBe("2026-11");
     expect(earliestUnpaidPlatformMonth([])).toBeNull();
   });
 
   it("sets navigation bounds around payment months while retaining the current month", () => {
-    const groups = [...groupPlatformPaymentsByMonth(bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups).values()].flat();
+    const groups = [
+      ...groupPlatformPaymentsByMonth(
+        bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups,
+      ).values(),
+    ].flat();
     expect(platformPaymentMonthBounds(groups, "2026-10")).toEqual({
       firstMonth: "2026-10",
       lastMonth: "2027-10",
@@ -180,11 +196,19 @@ describe("BNPL platform month grouping and overdue visibility", () => {
   it("keeps Asia/Manila due dates on their stored calendar month at month and year edges", () => {
     const view = bnplView(makeSnapshot(), "main", "2026-11-30");
     const grouped = groupPlatformPaymentsByMonth(view.platformGroups);
-    expect(grouped.get("2026-11")?.every((group) => group.items.every(
-      (item) => item.installment.due_date === "2026-11-30",
-    ))).toBe(true);
-    expect(grouped.get("2026-12")?.every((group) => group.items.every(
-      (item) => item.installment.due_date === "2026-12-01",
-    ))).toBe(true);
+    expect(
+      grouped
+        .get("2026-11")
+        ?.every((group) =>
+          group.items.every((item) => item.installment.due_date === "2026-11-30"),
+        ),
+    ).toBe(true);
+    expect(
+      grouped
+        .get("2026-12")
+        ?.every((group) =>
+          group.items.every((item) => item.installment.due_date === "2026-12-01"),
+        ),
+    ).toBe(true);
   });
 });
