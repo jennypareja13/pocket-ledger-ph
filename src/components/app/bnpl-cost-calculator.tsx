@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { scheduleDates } from "@/lib/bnpl";
-import { calculateBeforeBuyCost, calculateBnplCostImpact, type BnplFeeMode } from "@/lib/bnpl-cost";
+import {
+  calculateBeforeBuyCost,
+  calculateBnplCostImpact,
+  type BnplFeeMode,
+} from "@/lib/bnpl-cost";
 import { formatMonth, isValidDate, todayManila } from "@/lib/dates";
 import { formatPHP, parseAmount } from "@/lib/money";
 
@@ -147,12 +151,15 @@ export function BnplCostCalculator({
                   <div>
                     <p className="text-xs text-muted-foreground">Extra cost</p>
                     <p className="num font-semibold">
-                      {formatPHP(cost.extraCost)} ({(cost.extraPercentHundredths / 100).toFixed(2)}%)
+                      {formatPHP(cost.extraCost)} (
+                      {(cost.extraPercentHundredths / 100).toFixed(2)}%)
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Installment months</p>
-                    <p className="text-sm font-medium">{dates.map((date) => formatMonth(date.slice(0, 7))).join(", ")}</p>
+                    <p className="text-sm font-medium">
+                      {dates.map((date) => formatMonth(date.slice(0, 7))).join(", ")}
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-1 border-t pt-3">
