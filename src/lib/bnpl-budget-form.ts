@@ -12,8 +12,7 @@ export function bnplBudgetDraftState(
   input: string,
   savedAmount: number | undefined,
 ): BnplBudgetDraftState {
-  if (!input.trim())
-    return { value: null, canSave: false, unchanged: false, error: null };
+  if (!input.trim()) return { value: null, canSave: false, unchanged: false, error: null };
 
   const value = parseAmount(input);
   if (value === null) {

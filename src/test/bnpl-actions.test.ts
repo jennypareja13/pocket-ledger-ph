@@ -334,13 +334,17 @@ describe("BNPL actions", () => {
     if (!paymentBefore) throw new Error("Missing payment history.");
     const purchaseBefore = before.transactions.find((tx) => tx.data.type === "bnpl_purchase");
     if (!purchaseBefore) throw new Error("Missing purchase transaction.");
-    const purchaseMovementBefore = purchaseBefore.data.entries.map(({ delta, loan_id, report }) => ({
-      delta,
-      loan_id,
-      report,
-    }));
+    const purchaseMovementBefore = purchaseBefore.data.entries.map(
+      ({ delta, loan_id, report }) => ({
+        delta,
+        loan_id,
+        report,
+      }),
+    );
     const balanceBefore = accountBalance(bank, before.transactions);
-    const remindersBefore = bnplReminderView(before, main, "2026-11-23").map((item) => item.reminder);
+    const remindersBefore = bnplReminderView(before, main, "2026-11-23").map(
+      (item) => item.reminder,
+    );
     const category = before.categories.find((item) => item.data.name === "Shopping");
     if (!category) throw new Error("Missing category.");
 
@@ -356,7 +360,9 @@ describe("BNPL actions", () => {
     const plan = after.loans.find((loan) => loan.id === id);
     const purchase = after.transactions.find((tx) => tx.id === purchaseBefore.id);
     const paymentAfter = after.transactions.find((tx) => tx.id === paymentId);
-    const remindersAfter = bnplReminderView(after, main, "2026-11-23").map((item) => item.reminder);
+    const remindersAfter = bnplReminderView(after, main, "2026-11-23").map(
+      (item) => item.reminder,
+    );
     expect(plan?.data.label).toBe("Updated appliance");
     expect(plan?.data.date).toBe("2026-11-07");
     expect(plan?.data.note).toBe("Updated note");
@@ -366,7 +372,11 @@ describe("BNPL actions", () => {
     expect(purchase?.data.category_id).toBe(category.id);
     expect(purchase?.data.note).toBe("Updated note");
     expect(
-      purchase?.data.entries.map(({ delta, loan_id, report }) => ({ delta, loan_id, report })),
+      purchase?.data.entries.map(({ delta, loan_id, report }) => ({
+        delta,
+        loan_id,
+        report,
+      })),
     ).toEqual(purchaseMovementBefore);
     expect(purchase?.data.entries.every((entry) => entry.category_id === category.id)).toBe(true);
     expect(paymentAfter).toEqual(paymentBefore);

@@ -152,11 +152,7 @@ function BnplPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="num whitespace-nowrap">{formatPHP(p.owed)} left</span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditing(p.plan)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => setEditing(p.plan)}>
                         <Pencil className="size-3.5" />
                         Edit
                       </Button>
