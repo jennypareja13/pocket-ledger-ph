@@ -437,13 +437,12 @@ describe("BNPL actions", () => {
 
   it("saves allowance and budget in existing fields while preserving legacy maximum values", async () => {
     const { store, main } = await setup();
+    const initialSpace = store.getSnapshot().spaces.find((item) => item.id === main);
+    if (!initialSpace) throw new Error("Missing Main Space.");
     await store.save(
       "space",
       main,
-      {
-        ...store.getSnapshot().spaces.find((item) => item.id === main)!.data,
-        bnpl_max_outstanding: p(15_000),
-      },
+      { ...initialSpace.data, bnpl_max_outstanding: p(15_000) },
       main,
     );
     await setBnplLimits(store, main, {
