@@ -127,6 +127,13 @@ export function ordinaryLoans(loans: Loan[]): Loan[] {
   return loans.filter((l) => !l.data.module);
 }
 
+/** Loans with a positive outstanding receivable, plus an optional selected loan for editing. */
+export function repayableLoans(loans: Loan[], txs: Tx[], includeLoanId?: string): Loan[] {
+  return ordinaryLoans(loans).filter(
+    (loan) => loanOutstanding(loan.id, txs) > 0 || loan.id === includeLoanId,
+  );
+}
+
 /** Home chart: income vs expense for the `count` months ending at `endMonth` (YYYY-MM). */
 export function monthlyTrend(spaceId: string, txs: Tx[], endMonth: string, count = 6) {
   const out: { month: string; income: number; expense: number }[] = [];
