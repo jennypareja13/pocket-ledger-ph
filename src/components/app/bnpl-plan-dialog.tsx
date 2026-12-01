@@ -73,7 +73,10 @@ export function BnplPlanDialog({
         });
 
   const parsedPurchasePrice = purchaseTotal.trim() ? parseAmount(purchaseTotal) : undefined;
-  const planCostSummary = summarizeBnplPlanCost({
+  const planCostSummary =
+    parsedPurchasePrice === null
+      ? null
+      : summarizeBnplPlanCost({
     purchasePrice: parsedPurchasePrice,
     installmentAmounts: parsed.map((amount) => amount ?? -1),
     dueDates: dates,
