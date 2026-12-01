@@ -255,14 +255,7 @@ function Dashboard() {
             )}
           </Panel>
 
-          <Panel
-            title="Money owed to me"
-            action={
-              <Link to="/loans" className="text-xs font-medium text-primary">
-                Details
-              </Link>
-            }
-          >
+          <Panel title="Money owed to me">
             {openLoans.length === 0 ? (
               <Empty
                 icon={<HandCoins />}
@@ -272,17 +265,23 @@ function Dashboard() {
             ) : (
               <ul className="space-y-2">
                 {openLoans.slice(0, 5).map(({ l, out, who }) => (
-                  <li key={l.id} className="flex justify-between text-sm">
-                    <span>
-                      {who}
-                      {l.data.due_date && (
-                        <span className="text-xs text-muted-foreground">
-                          {" "}
-                          · due {formatDate(l.data.due_date)}
-                        </span>
-                      )}
-                    </span>
-                    <span className="num font-medium">{formatPHP(out)}</span>
+                  <li key={l.id}>
+                    <button
+                      type="button"
+                      onClick={() => openTx({ preset: { type: "loan_repayment", loan_id: l.id } })}
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      <span>
+                        {who}
+                        {l.data.due_date && (
+                          <span className="text-xs text-muted-foreground">
+                            {" "}
+                            · due {formatDate(l.data.due_date)}
+                          </span>
+                        )}
+                      </span>
+                      <span className="num shrink-0 font-medium">{formatPHP(out)}</span>
+                    </button>
                   </li>
                 ))}
               </ul>

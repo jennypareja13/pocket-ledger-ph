@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { availableTxTabs } from "@/components/app/TxDialog";
 
 describe("availableTxTabs", () => {
-  it("shows only the ordinary transaction types for a new transaction", () => {
-    expect(availableTxTabs({})).toEqual(["expense", "income", "transfer"]);
+  it("shows all five transaction types for a new transaction", () => {
+    expect(availableTxTabs({})).toEqual([
+      "expense",
+      "income",
+      "transfer",
+      "lend",
+      "loan_repayment",
+    ]);
   });
 
   it("locks a new lending or repayment dialog to its preset type", () => {
@@ -23,6 +29,8 @@ describe("availableTxTabs", () => {
       "expense",
       "income",
       "transfer",
+      "lend",
+      "loan_repayment",
     ]);
   });
 
@@ -31,6 +39,8 @@ describe("availableTxTabs", () => {
       "expense",
       "income",
       "transfer",
+      "lend",
+      "loan_repayment",
     ]);
   });
 });
