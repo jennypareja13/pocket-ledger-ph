@@ -40,7 +40,8 @@ export function calculateBeforeBuyCost(
     return null;
 
   const feeAmount = input.feeAmount ?? 0;
-  const feeTotal = input.feeMode === "per_installment" ? feeAmount * input.installments : feeAmount;
+  const feeTotal =
+    input.feeMode === "per_installment" ? feeAmount * input.installments : feeAmount;
   const lateFee = input.lateFee ?? 0;
   const extraCost = feeTotal + lateFee;
   const totalRepayment = input.price + extraCost;
