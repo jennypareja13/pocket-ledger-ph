@@ -14,7 +14,7 @@ import {
   type CreatePlanInput,
 } from "@/lib/bnpl-actions";
 import { buildSchedule } from "@/lib/bnpl";
-import { bnplView } from "@/lib/bnpl-view";
+import { bnplReminderView, bnplView } from "@/lib/bnpl-view";
 import { createAccount, createSpace } from "@/lib/actions";
 import { transactionsCsv } from "@/lib/csv";
 import { isValidDate } from "@/lib/dates";
@@ -320,15 +320,34 @@ describe("BNPL actions", () => {
     ).toHaveLength(1);
   });
 
-  it("edits BNPL plan details while preserving installment schedule and linked accounting", async () => {
-    const { store, main, input } = await setup();
+  it("edits BNPL plan details while preserving payment history, account movements, schedule, and reminders", async () => {
+    const { store, main, bank, input, pay } = await setup();
     const id = await createPlan(store, main, input());
+    const first = store.getSnapshot().loans.find((loan) => loan.id === id)?.data.bnpl?.schedule[0];
+    if (!first) throw new Error("Missing installment.");
+    const paymentId = await pay(id, first.id);
     const before = store.getSnapshot();
     const schedule = structuredClone(
       before.loans.find((loan) => loan.id === id)?.data.bnpl?.schedule,
     );
+    const paymentBefore = structuredClone(before.transactions.find((tx) => tx.id === paymentId));
+    if (!paymentBefore) throw new Error("Missing payment history.");
+    const purchaseBefore = before.transactions.find((tx) => tx.data.type === "bnpl_purchase");
+    if (!purchaseBefore) throw new Error("Missing purchase transaction.");
+    const purchaseMovementBefore = purchaseBefore.data.entries.map(
+      ({ delta, loan_id, report }) => ({
+        delta,
+        loan_id,
+        report,
+      }),
+    );
+    const balanceBefore = accountBalance(bank, before.transactions);
+    const remindersBefore = bnplReminderView(before, main, "2026-11-23").map(
+      (item) => item.reminder,
+    );
     const category = before.categories.find((item) => item.data.name === "Shopping");
     if (!category) throw new Error("Missing category.");
+
     await updatePlanDetails(store, id, {
       description: "Updated appliance",
       provider: "Updated provider",
@@ -336,14 +355,31 @@ describe("BNPL actions", () => {
       categoryId: category.id,
       note: "Updated note",
     });
+
     const after = store.getSnapshot();
     const plan = after.loans.find((loan) => loan.id === id);
-    const purchase = after.transactions.find((tx) => tx.data.type === "bnpl_purchase");
+    const purchase = after.transactions.find((tx) => tx.id === purchaseBefore.id);
+    const paymentAfter = after.transactions.find((tx) => tx.id === paymentId);
+    const remindersAfter = bnplReminderView(after, main, "2026-11-23").map((item) => item.reminder);
     expect(plan?.data.label).toBe("Updated appliance");
+    expect(plan?.data.date).toBe("2026-11-07");
+    expect(plan?.data.note).toBe("Updated note");
     expect(plan?.data.bnpl?.provider).toBe("Updated provider");
     expect(plan?.data.bnpl?.schedule).toEqual(schedule);
     expect(purchase?.data.date).toBe("2026-11-07");
     expect(purchase?.data.category_id).toBe(category.id);
+    expect(purchase?.data.note).toBe("Updated note");
+    expect(
+      purchase?.data.entries.map(({ delta, loan_id, report }) => ({
+        delta,
+        loan_id,
+        report,
+      })),
+    ).toEqual(purchaseMovementBefore);
+    expect(purchase?.data.entries.every((entry) => entry.category_id === category.id)).toBe(true);
+    expect(paymentAfter).toEqual(paymentBefore);
+    expect(accountBalance(bank, after.transactions)).toBe(balanceBefore);
+    expect(remindersAfter).toEqual(remindersBefore);
     expect(periodTotals(main, after.transactions, "2026-11").expense).toBe(p(3000));
   });
 

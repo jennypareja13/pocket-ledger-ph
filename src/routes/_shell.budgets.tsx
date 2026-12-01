@@ -15,6 +15,7 @@ import { bnplEnabled } from "@/lib/bnpl-actions";
 import { budgetRows, mainSpaces } from "@/lib/selectors";
 import { saveCustomBudget } from "@/lib/module-actions";
 import { setBnplBudget } from "@/lib/bnpl-actions";
+import { bnplBudgetDraftState } from "@/lib/bnpl-budget-form";
 import type { Budget } from "@/lib/types";
 
 export const Route = createFileRoute("/_shell/budgets")({
@@ -47,6 +48,7 @@ function Budgets() {
     value: "",
   });
   const [bnplBusy, setBnplBusy] = useState(false);
+  const [bnplSavedFor, setBnplSavedFor] = useState<string>();
   const isMainSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
   const bnplOn = isMainSpace && !!space && bnplEnabled(snap, space.id);
   const bnplBudget = space?.data.bnpl_budget;
@@ -56,6 +58,7 @@ function Budgets() {
       : typeof bnplBudget === "number"
         ? centsToInput(bnplBudget)
         : "";
+  const bnplDraftState = bnplBudgetDraftState(bnplAmount, bnplBudget);
 
   async function submitBnplBudget(e: FormEvent) {
     e.preventDefault();
@@ -69,6 +72,7 @@ function Budgets() {
     try {
       await setBnplBudget(store, space.id, value);
       setBnplDraft({ spaceId: space.id, value: centsToInput(value) });
+      setBnplSavedFor(space.id);
       toast.success("BNPL budget saved.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save the BNPL budget.");
@@ -83,6 +87,7 @@ function Budgets() {
     try {
       await setBnplBudget(store, space.id, null);
       setBnplDraft({ spaceId: space.id, value: "" });
+      setBnplSavedFor(undefined);
       toast.success("BNPL budget removed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not remove the BNPL budget.");
@@ -156,17 +161,30 @@ function Budgets() {
                   id="bnpl-budget-amount"
                   inputMode="decimal"
                   value={bnplAmount}
-                  onChange={(event) =>
-                    setBnplDraft({ spaceId: space.id, value: event.target.value })
-                  }
+                  onChange={(event) => {
+                    setBnplDraft({ spaceId: space.id, value: event.target.value });
+                    setBnplSavedFor(undefined);
+                  }}
                   placeholder="e.g. 5000"
                   required
                 />
               </Field>
             </div>
-            <Button type="submit" disabled={bnplBusy}>
-              {bnplBusy ? "Saving…" : "Save BNPL budget"}
-            </Button>
+            <div className="flex flex-col items-start gap-1">
+              <Button type="submit" disabled={bnplBusy || !bnplDraftState.canSave}>
+                {bnplBusy ? "Saving…" : "Save BNPL budget"}
+              </Button>
+              {bnplSavedFor === space.id && (
+                <span role="status" className="text-xs text-muted-foreground">
+                  Saved ✓
+                </span>
+              )}
+            </div>
+            {bnplDraftState.error && (
+              <p role="alert" className="w-full text-sm text-destructive">
+                {bnplDraftState.error}
+              </p>
+            )}
             {typeof bnplBudget === "number" && (
               <Button
                 type="button"

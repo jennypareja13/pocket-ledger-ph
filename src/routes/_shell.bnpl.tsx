@@ -1,17 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { PlanTabs } from "@/components/app/PlanTabs";
 import { Bar, Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
+import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/config";
 import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
 import { formatMonth, todayManila } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
+import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
 export const Route = createFileRoute("/_shell/bnpl")({
@@ -39,6 +41,7 @@ function BnplPage() {
   const { spaceId } = useSpace();
   const [creating, setCreating] = useState(false);
   const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
+  const [editing, setEditing] = useState<Loan | null>(null);
   const today = todayManila();
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
 
@@ -143,11 +146,17 @@ function BnplPage() {
             <ul className="space-y-4">
               {v.plans.map((p) => (
                 <li key={p.plan.id}>
-                  <div className="mb-1 flex justify-between gap-2 text-sm">
-                    <span className="font-medium">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 font-medium">
                       {p.plan.data.label} · {p.plan.data.bnpl?.provider}
                     </span>
-                    <span className="num">{formatPHP(p.owed)} left</span>
+                    <div className="flex items-center gap-2">
+                      <span className="num whitespace-nowrap">{formatPHP(p.owed)} left</span>
+                      <Button size="sm" variant="outline" onClick={() => setEditing(p.plan)}>
+                        <Pencil className="size-3.5" />
+                        Edit
+                      </Button>
+                    </div>
                   </div>
                   <Bar pct={p.total ? Math.round((p.paidCount / p.total) * 100) : 0} />
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -160,6 +169,7 @@ function BnplPage() {
         </Panel>
       </div>
       <BnplPlanDialog open={creating} onOpenChange={setCreating} />
+      <BnplPlanEditDialog plan={editing} onClose={() => setEditing(null)} />
       <BnplPlatformPayDialog group={paying} onClose={() => setPaying(null)} />
     </>
   );
