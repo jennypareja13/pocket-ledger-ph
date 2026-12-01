@@ -80,6 +80,7 @@ function BnplPage() {
   const [dismissedAlertKeys, setDismissedAlertKeys] = useState<Set<string>>(() => new Set());
   const [dismissalsLoaded, setDismissalsLoaded] = useState(false);
   const programmaticAlertDismissals = useRef(new Set<string>());
+  const activeAlertToastIds = useRef(new Set<string>());
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
@@ -191,10 +192,11 @@ function BnplPage() {
       const id = bnplAlertToastId(spaceId, v.month, type);
       const candidate = alertCandidates.find((item) => item.type === type);
       if (!candidate) {
-        dismissAlertToast(id);
+        if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
         continue;
       }
       const dismissalKey = bnplAlertDismissalKey(spaceId, v.month, type);
+      activeAlertToastIds.current.add(id);
       toast.warning(candidate.title, {
         id,
         toasterId: "bnpl-alerts",
@@ -203,6 +205,7 @@ function BnplPage() {
         duration: Infinity,
         closeButton: true,
         onDismiss: () => {
+          activeAlertToastIds.current.delete(id);
           if (programmaticAlertDismissals.current.delete(id)) return;
           try {
             window.localStorage.setItem(dismissalKey, "1");
@@ -218,8 +221,10 @@ function BnplPage() {
   useEffect(
     () => () => {
       if (!spaceId) return;
-      for (const type of BNPL_ALERT_TYPES)
-        dismissAlertToast(bnplAlertToastId(spaceId, v.month, type));
+      for (const type of BNPL_ALERT_TYPES) {
+        const id = bnplAlertToastId(spaceId, v.month, type);
+        if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
+      }
     },
     [dismissAlertToast, spaceId, v.month],
   );
