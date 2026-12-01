@@ -48,7 +48,7 @@ function Budgets() {
     value: "",
   });
   const [bnplBusy, setBnplBusy] = useState(false);
-  const [bnplSaved, setBnplSaved] = useState(false);
+  const [bnplSavedFor, setBnplSavedFor] = useState<string>();
   const isMainSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
   const bnplOn = isMainSpace && !!space && bnplEnabled(snap, space.id);
   const bnplBudget = space?.data.bnpl_budget;
@@ -72,7 +72,7 @@ function Budgets() {
     try {
       await setBnplBudget(store, space.id, value);
       setBnplDraft({ spaceId: space.id, value: centsToInput(value) });
-      setBnplSaved(true);
+      setBnplSavedFor(space.id);
       toast.success("BNPL budget saved.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save the BNPL budget.");
@@ -87,7 +87,7 @@ function Budgets() {
     try {
       await setBnplBudget(store, space.id, null);
       setBnplDraft({ spaceId: space.id, value: "" });
-      setBnplSaved(false);
+      setBnplSavedFor(undefined);
       toast.success("BNPL budget removed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not remove the BNPL budget.");
@@ -174,7 +174,7 @@ function Budgets() {
               <Button type="submit" disabled={bnplBusy || !bnplDraftState.canSave}>
                 {bnplBusy ? "Saving…" : "Save BNPL budget"}
               </Button>
-              {bnplSaved && (
+              {bnplSavedFor === space.id && (
                 <span role="status" className="text-xs text-muted-foreground">
                   Saved ✓
                 </span>
