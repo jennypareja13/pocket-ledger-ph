@@ -6,6 +6,7 @@ import {
   deletePlan,
   markInstallmentPaid,
   setBnplBudget,
+  setBnplLimits,
   toggleBnpl,
   updateInstallmentDueDate,
   updatePlanDetails,
@@ -432,6 +433,48 @@ describe("BNPL actions", () => {
     await setBnplBudget(store, main, null);
     expect(store.getSnapshot().spaces[0]?.data.bnpl_budget).toBeUndefined();
     expect(store.getSnapshot().spaces[0]?.data.note).toBe("Keep");
+  });
+
+  it("stores optional BNPL allowance and maximum on the existing Main Space and restores them", async () => {
+    const { store, main } = await setup();
+    await setBnplLimits(store, main, {
+      monthlyAllowance: p(20_000),
+      maxOutstanding: p(15_000),
+    });
+    const space = store.getSnapshot().spaces.find((item) => item.id === main);
+    if (!space) throw new Error("Missing Main Space.");
+    expect(space.data.bnpl_monthly_allowance).toBe(p(20_000));
+    expect(space.data.bnpl_max_outstanding).toBe(p(15_000));
+    expect(validateRecord(space, { idPolicy: "uuid" }).ok).toBe(true);
+
+    const before = structuredClone(store.all());
+    await expect(
+      setBnplLimits(store, main, { monthlyAllowance: 1.5, maxOutstanding: p(1000) }),
+    ).rejects.toThrow("whole centavos");
+    expect(store.all()).toEqual(before);
+
+    const restored = new LedgerStore(memoryPersistence());
+    const records = store.all().map(({ _meta: omitted, ...record }) => {
+      void omitted;
+      return record;
+    });
+    await restoreBackup(
+      restored,
+      JSON.parse(JSON.stringify({ version: 1, records })),
+      "uuid",
+      () => true,
+    );
+    const restoredSpace = restored.getSnapshot().spaces.find((item) => item.id === main);
+    expect(restoredSpace?.data.bnpl_monthly_allowance).toBe(p(20_000));
+    expect(restoredSpace?.data.bnpl_max_outstanding).toBe(p(15_000));
+
+    await setBnplLimits(store, main, { monthlyAllowance: null, maxOutstanding: null });
+    expect(store.getSnapshot().spaces.find((item) => item.id === main)?.data).not.toHaveProperty(
+      "bnpl_monthly_allowance",
+    );
+    expect(store.getSnapshot().spaces.find((item) => item.id === main)?.data).not.toHaveProperty(
+      "bnpl_max_outstanding",
+    );
   });
 
   it("does not allow managed spaces to store a BNPL budget", async () => {
