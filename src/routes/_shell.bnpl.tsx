@@ -528,7 +528,7 @@ function BnplPage() {
         <Stat label="Unpaid this month" value={v.committed} hint={`${v.dueCount} installment(s)`} />
         <Stat
           label="Budget left this month"
-          value={savedBudget === undefined ? 0 : Math.max(0, savedBudget - v.committed)}
+          value={savedBudget === undefined ? 0 : savedBudget - v.committed}
           hint={
             savedBudget === undefined
               ? "Set a budget in My limits"
