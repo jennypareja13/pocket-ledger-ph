@@ -43,7 +43,7 @@ export interface BnplAlertPlan {
   data: {
     bnpl:
       | {
-          cancelled?: boolean;
+          cancelled?: boolean | undefined;
           schedule: { id: string; due_date: string; amount: number }[];
         }
       | undefined;
