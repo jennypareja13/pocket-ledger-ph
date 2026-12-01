@@ -41,10 +41,10 @@ export function bnplAlertDismissalKey(spaceId: string, month: string): string {
 
 export interface BnplAlertPlan {
   data: {
-    bnpl?: {
+    bnpl: {
       cancelled?: boolean;
       schedule: { id: string; due_date: string; amount: number }[];
-    };
+    } | undefined;
   };
 }
 
