@@ -97,7 +97,13 @@ function BnplPage() {
       ? bnplBudgetOverBy(budgetState.amount, suggestedMaximum)
       : null;
   const mainPlans = snap.loans
-    .filter((plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl)
+    .filter(
+      (plan) =>
+        !plan.deleted &&
+        plan.space_id === spaceId &&
+        plan.data.module === "bnpl" &&
+        !!plan.data.bnpl,
+    )
     .map((plan) => ({ data: { bnpl: plan.data.bnpl } }));
   const paidAmounts = bnplPaidAmounts(
     snap.transactions.filter((transaction) => transaction.space_id === spaceId),
@@ -189,10 +195,12 @@ function BnplPage() {
   }, []);
 
   useEffect(() => {
-    if (!spaceId || !v.enabled) return;
+    if (!spaceId) return;
     for (const type of BNPL_ALERT_TYPES) {
       const id = bnplAlertToastId(spaceId, v.month, type);
-      const candidate = alertCandidates.find((item) => item.type === type);
+      const candidate = v.enabled
+        ? alertCandidates.find((item) => item.type === type)
+        : undefined;
       if (!candidate) {
         if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
         continue;
@@ -298,6 +306,14 @@ function BnplPage() {
   if (!v.enabled)
     return (
       <>
+        <Toaster
+          id="bnpl-alerts"
+          theme={theme}
+          position="top-center"
+          swipeDirections={["left", "right"]}
+          closeButton
+          visibleToasts={3}
+        />
         <PageHeader title="Buy now, pay later" />
         <Empty
           icon={<CalendarClock />}
