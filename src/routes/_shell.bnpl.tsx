@@ -169,7 +169,7 @@ function BnplPage() {
         }
       />
       {alerts && !alertDismissed && (
-        <Panel className="mb-4 border-warning/40 bg-warning/10" >
+        <Panel className="mb-4 border-warning/40 bg-warning/10">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-medium">
