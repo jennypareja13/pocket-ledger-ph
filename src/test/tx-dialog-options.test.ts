@@ -60,12 +60,9 @@ describe("available transaction tabs", () => {
     },
   );
 
-  it.each(["lend", "loan_repayment"] as const)(
-    "keeps an existing %s edit type locked",
-    (type) => {
-      expect(availableTxTabs({ edit: { data: { type } } })).toEqual([type]);
-    },
-  );
+  it.each(["lend", "loan_repayment"] as const)("keeps an existing %s edit type locked", (type) => {
+    expect(availableTxTabs({ edit: { data: { type } } })).toEqual([type]);
+  });
 });
 
 describe("repayable loan options", () => {
