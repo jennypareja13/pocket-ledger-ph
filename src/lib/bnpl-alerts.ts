@@ -38,3 +38,32 @@ export function bnplOverspendingAlerts(
 export function bnplAlertDismissalKey(spaceId: string, month: string): string {
   return `pocketvault:bnpl-alert-dismissed:v1:${encodeURIComponent(spaceId)}:${month}`;
 }
+
+export interface BnplAlertPlan {
+  data: {
+    bnpl?: {
+      cancelled?: boolean;
+      schedule: { id: string; due_date: string; amount: number }[];
+    };
+  };
+}
+
+/** Sum remaining installments due in one civil calendar month; cancelled plans are excluded. */
+export function bnplMonthUnpaidAmount(
+  plans: readonly BnplAlertPlan[],
+  month: string,
+  paidAmounts: ReadonlyMap<string, number>,
+): number {
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return 0;
+  let total = 0;
+  for (const plan of plans) {
+    const bnpl = plan.data.bnpl;
+    if (!bnpl || bnpl.cancelled) continue;
+    for (const installment of bnpl.schedule) {
+      if (installment.due_date.slice(0, 7) !== month) continue;
+      const paid = paidAmounts.get(installment.id) ?? 0;
+      total += Math.max(0, installment.amount - paid);
+    }
+  }
+  return total;
+}
