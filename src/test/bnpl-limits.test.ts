@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  bnplLimitInputState,
-  bnplLimitProgress,
-  bnplNewPlanLimitImpact,
-} from "@/lib/bnpl-limits";
+import { bnplLimitInputState, bnplLimitProgress, bnplNewPlanLimitImpact } from "@/lib/bnpl-limits";
 
 describe("bnplLimitProgress", () => {
   it("calculates allowance and outstanding progress using integer centavos", () => {
