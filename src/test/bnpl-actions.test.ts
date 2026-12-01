@@ -360,9 +360,7 @@ describe("BNPL actions", () => {
     const plan = after.loans.find((loan) => loan.id === id);
     const purchase = after.transactions.find((tx) => tx.id === purchaseBefore.id);
     const paymentAfter = after.transactions.find((tx) => tx.id === paymentId);
-    const remindersAfter = bnplReminderView(after, main, "2026-11-23").map(
-      (item) => item.reminder,
-    );
+    const remindersAfter = bnplReminderView(after, main, "2026-11-23").map((item) => item.reminder);
     expect(plan?.data.label).toBe("Updated appliance");
     expect(plan?.data.date).toBe("2026-11-07");
     expect(plan?.data.note).toBe("Updated note");
