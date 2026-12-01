@@ -32,12 +32,7 @@ export function BnplCostCalculator({
     const parsedPrice = parseAmount(price);
     const parsedFee = feeAmount.trim() ? parseAmount(feeAmount) : undefined;
     const parsedLateFee = lateFee.trim() ? parseAmount(lateFee) : undefined;
-    if (
-      parsedPrice === null ||
-      (feeAmount.trim() && parsedFee === null) ||
-      (lateFee.trim() && parsedLateFee === null)
-    )
-      return null;
+    if (parsedPrice === null || parsedFee === null || parsedLateFee === null) return null;
     return calculateBeforeBuyCost({
       price: parsedPrice,
       installments,
