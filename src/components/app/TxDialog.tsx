@@ -24,19 +24,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useApp, useSpace } from "./AppProvider";
 import { Field, Select } from "./bits";
-import { createLoan, deleteLoan, saveTransaction, type TxInput } from "@/lib/actions";
+import { deleteLoan, saveTransaction, type TxInput } from "@/lib/actions";
 import { buildEntries } from "@/lib/ledger";
 import { centsToInput, formatPHP, parseAmount, parseSignedAmount } from "@/lib/money";
 import { todayManila } from "@/lib/dates";
 import { loanOutstanding, ordinaryLoans, repayableLoans } from "@/lib/selectors";
-import type { BorrowerData, LoanData, TxType } from "@/lib/types";
+import type { LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "transfer", label: "Transfer" },
-  { value: "lend", label: "Lent out" },
-  { value: "loan_repayment", label: "Paid back" },
 ];
 
 type TxTabOptions = {
@@ -44,11 +42,11 @@ type TxTabOptions = {
   preset?: { type?: TxType | undefined } | null | undefined;
 };
 
-export function availableTxTabs({ edit, preset }: TxTabOptions): TxType[] {
-  const specialType = edit?.data.type ?? preset?.type;
-  return specialType === "lend" || specialType === "loan_repayment"
-    ? [specialType]
-    : ["expense", "income", "transfer", "lend", "loan_repayment"];
+export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
+  const existingType = edit?.data.type;
+  return existingType === "lend" || existingType === "loan_repayment"
+    ? [existingType]
+    : ["expense", "income", "transfer"];
 }
 
 export function TxDialog() {
@@ -66,8 +64,6 @@ export function TxDialog() {
     account_id: "",
     to_account_id: "",
     loan_id: "",
-    borrower_id: "",
-    new_borrower: "",
     due_date: "",
     note: "",
   });
@@ -89,10 +85,6 @@ export function TxDialog() {
     snap.transactions,
     edit?.data.type === "loan_repayment" ? edit.data.loan_id : undefined,
   );
-  const borrowers = snap.borrowers.filter(
-    (b) => !b.data.archived && (b.space_id === spaceId || b.space_id === null),
-  );
-
   useEffect(() => {
     if (!txDialog.open) return;
     setError(undefined);
@@ -109,14 +101,14 @@ export function TxDialog() {
         account_id: d.account_id,
         to_account_id: d.to_account_id ?? "",
         loan_id: d.loan_id ?? "",
-        borrower_id: loan?.data.borrower_id ?? "",
-        new_borrower: "",
         due_date: loan?.data.due_date ?? "",
         note: d.note ?? "",
       });
     } else {
       const p = txDialog.preset ?? {};
-      setType(p.type ?? "expense");
+      setType(
+        p.type === "income" || p.type === "transfer" || p.type === "expense" ? p.type : "expense",
+      );
       setF({
         date: todayManila(),
         amount: "",
@@ -125,9 +117,7 @@ export function TxDialog() {
         fee_category_id: feeCat?.id ?? "",
         account_id: p.account_id ?? activeAccounts[0]?.id ?? "",
         to_account_id: "",
-        loan_id: p.loan_id ?? "",
-        borrower_id: borrowers[0]?.id ?? "",
-        new_borrower: "",
+        loan_id: "",
         due_date: "",
         note: "",
       });
@@ -153,25 +143,7 @@ export function TxDialog() {
     if (fee === null) return setError("Enter a valid fee or leave it empty.");
     setBusy(true);
     try {
-      if (type === "lend" && !edit) {
-        let borrowerId = f.borrower_id;
-        if (borrowerId === "__new" || !borrowerId) {
-          if (!f.new_borrower.trim()) throw new Error("Enter the person's name.");
-          const b = await store.save<BorrowerData>("borrower", spaceId, {
-            name: f.new_borrower.trim(),
-          });
-          borrowerId = b.id;
-        }
-        const s2 = store.getSnapshot();
-        await createLoan(store, s2, spaceId, {
-          borrower_id: borrowerId,
-          account_id: f.account_id,
-          principal: amount,
-          date: f.date,
-          due_date: f.due_date || undefined,
-          note: f.note.trim() || undefined,
-        });
-      } else if (type === "lend" && edit) {
+      if (type === "lend" && edit) {
         const loan = ordinaryLoans(loans).find((l) => l.id === edit.data.loan_id);
         if (!loan) throw new Error("Loan not found.");
         const repaid = loan ? -loanOutstanding(loan.id, snap.transactions, edit.id) : 0;
@@ -221,7 +193,7 @@ export function TxDialog() {
             to_account_id: f.to_account_id || undefined,
             fee: type === "transfer" ? fee : undefined,
             fee_category_id: type === "transfer" && fee ? f.fee_category_id : undefined,
-            loan_id: f.loan_id || undefined,
+            loan_id: edit?.data.type === "loan_repayment" ? f.loan_id || undefined : undefined,
             note: f.note,
           },
           edit?.id,
@@ -251,14 +223,7 @@ export function TxDialog() {
         (t) => t.data.loan_id === edit?.data.loan_id && t.data.type === "loan_repayment",
       ).length
     : 0;
-  const title =
-    type === "lend"
-      ? "Lend money"
-      : type === "loan_repayment"
-        ? "Record repayment"
-        : edit
-          ? "Edit transaction"
-          : "New transaction";
+  const title = edit ? "Edit transaction" : "New transaction";
 
   return (
     <Dialog open={txDialog.open} onOpenChange={(o) => !o && closeTx()}>
@@ -277,15 +242,21 @@ export function TxDialog() {
             className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
           >
             {TABS.filter((t) => tabs.includes(t.value)).map((t) => {
-              const disabled = t.value === "loan_repayment" && openLoans.length === 0;
               return (
                 <button
                   key={t.value}
                   type="button"
                   role="tab"
                   aria-selected={type === t.value}
-                  disabled={disabled}
-                  onClick={() => setType(t.value)}
+                  onClick={() => {
+                    setType(t.value);
+                    setF((current) => ({
+                      ...current,
+                      category_id: "",
+                      fee: "",
+                      fee_category_id: feeCat?.id ?? "",
+                    }));
+                  }}
                   className={cn(
                     "min-h-11 rounded-md px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                     type === t.value
@@ -297,16 +268,6 @@ export function TxDialog() {
                 </button>
               );
             })}
-          </div>
-        )}
-        {!edit && tabs.length > 1 && (
-          <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">
-              Lent out and Paid back track money owed to you. They are not income or expenses.
-            </p>
-            {openLoans.length === 0 && (
-              <p className="text-xs text-muted-foreground">Nobody owes you money right now</p>
-            )}
           </div>
         )}
         {activeAccounts.length === 0 ? (
@@ -425,44 +386,11 @@ export function TxDialog() {
               </>
             )}
 
-            {type === "lend" && !isLendEdit && (
-              <>
-                <Field label="Person" htmlFor="tx-borrower">
-                  <Select
-                    id="tx-borrower"
-                    value={f.borrower_id || "__new"}
-                    onChange={set("borrower_id")}
-                  >
-                    {borrowers.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.data.name}
-                      </option>
-                    ))}
-                    <option value="__new">+ New person</option>
-                  </Select>
-                </Field>
-                {(f.borrower_id === "__new" || !f.borrower_id) && (
-                  <Field
-                    label="Name"
-                    htmlFor="tx-newb"
-                    hint="Just a name is enough — no contact details needed."
-                  >
-                    <Input id="tx-newb" value={f.new_borrower} onChange={set("new_borrower")} />
-                  </Field>
-                )}
-              </>
-            )}
             {type === "lend" && (
               <Field label="Due date (optional)" htmlFor="tx-due">
                 <Input id="tx-due" type="date" value={f.due_date} onChange={set("due_date")} />
               </Field>
             )}
-            {type === "lend" && (
-              <p className="text-xs text-muted-foreground">
-                Lending moves money out of the account into “owed to me”. It is not an expense.
-              </p>
-            )}
-
             {type === "loan_repayment" && (
               <Field
                 label="Loan being repaid"

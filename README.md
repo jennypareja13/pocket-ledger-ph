@@ -45,7 +45,7 @@ Open the published site in Chrome (Android) → menu → **Add to Home screen**,
 - No service worker yet: once the app has loaded it keeps working offline, but **opening or reloading it with no connection fails**. The app is rendered on the server and runs on Cloudflare Workers, and an offline cache for that setup hasn't been added or tested.
 - No Android APK/native build exists. Capacitor packaging was assessed: the app has no server functions, so a static bundle is possible in principle, but this build setup did not produce a standalone `index.html`, and no Java/Android SDK/Gradle is available here. No Android project was added. Opening or reloading the website with no connection fails, because there's no service worker.
 - Google sign-in uses a browser redirect that would not work inside an Android WebView; email/password would.
-- Money you owe to others (payables) is not tracked; only loans you give.
+- Legacy lending records remain in transaction history and backups for compatibility, but the old lending/repayment interface is no longer available.
 - Cross-user isolation is enforced by database access rules and reviewed by reading them; there is no automated test that signs in as two real users.
 - Recurring transactions and multi-currency are not built.
 - Conflicts are resolved whole record at a time, not field by field.
