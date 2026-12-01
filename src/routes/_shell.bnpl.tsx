@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
@@ -180,10 +180,10 @@ function BnplPage() {
     setDismissalsLoaded(true);
   }, [spaceId, v.month]);
 
-  function dismissAlertToast(id: string) {
+  const dismissAlertToast = useCallback((id: string) => {
     programmaticAlertDismissals.current.add(id);
     toast.dismiss(id);
-  }
+  }, []);
 
   useEffect(() => {
     if (!spaceId || !v.enabled) return;
@@ -213,7 +213,7 @@ function BnplPage() {
         },
       });
     }
-  }, [alertCandidates, spaceId, v.enabled, v.month]);
+  }, [alertCandidates, dismissAlertToast, spaceId, v.enabled, v.month]);
 
   useEffect(
     () => () => {
@@ -221,7 +221,7 @@ function BnplPage() {
       for (const type of BNPL_ALERT_TYPES)
         dismissAlertToast(bnplAlertToastId(spaceId, v.month, type));
     },
-    [spaceId, v.month],
+    [dismissAlertToast, spaceId, v.month],
   );
 
   async function saveReviewedLimits(budgetOverride?: number) {
