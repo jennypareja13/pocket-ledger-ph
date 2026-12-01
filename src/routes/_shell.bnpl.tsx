@@ -16,7 +16,12 @@ import { formatMonth, todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP } from "@/lib/money";
 import { bnplBudgetSaveState } from "@/lib/bnpl-budget-state";
 import { setBnplBudget } from "@/lib/bnpl-actions";
-import { bnplAlertDismissalKey, bnplOverspendingAlerts } from "@/lib/bnpl-alerts";
+import {
+  bnplAlertDismissalKey,
+  bnplMonthUnpaidAmount,
+  bnplOverspendingAlerts,
+} from "@/lib/bnpl-alerts";
+import { bnplPaidAmounts } from "@/lib/selectors";
 import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
@@ -55,7 +60,14 @@ function BnplPage() {
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
   const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
-  const alerts = bnplOverspendingAlerts(savedBudget, v.committed);
+  const mainPlans = snap.loans.filter(
+    (plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl,
+  );
+  const paidAmounts = bnplPaidAmounts(
+    snap.transactions.filter((transaction) => transaction.space_id === spaceId),
+  );
+  const monthlyUnpaid = bnplMonthUnpaidAmount(mainPlans, v.month, paidAmounts);
+  const alerts = bnplOverspendingAlerts(savedBudget, monthlyUnpaid);
   const alertDismissalKey = spaceId ? bnplAlertDismissalKey(spaceId, v.month) : "";
 
   useEffect(() => {
