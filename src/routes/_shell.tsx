@@ -213,13 +213,7 @@ function Gate() {
   return <Layout />;
 }
 
-function SpacePicker({
-  className,
-  desktop = false,
-}: {
-  className?: string;
-  desktop?: boolean;
-}) {
+function SpacePicker({ className, desktop = false }: { className?: string; desktop?: boolean }) {
   const { snap, spaceId, setSpaceId } = useApp();
   const spaces = snap.spaces.filter((s) => !s.data.archived);
   const selectedSpace = spaces.find((s) => s.id === spaceId);
