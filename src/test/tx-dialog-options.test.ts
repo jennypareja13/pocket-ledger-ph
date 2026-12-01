@@ -50,11 +50,7 @@ describe("available transaction tabs", () => {
   it.each(["lend", "loan_repayment"] as const)(
     "does not expose a %s type through a new-transaction preset",
     (type) => {
-      expect(availableTxTabs({ preset: { type } })).toEqual([
-        "expense",
-        "income",
-        "transfer",
-      ]);
+      expect(availableTxTabs({ preset: { type } })).toEqual(["expense", "income", "transfer"]);
     },
   );
 

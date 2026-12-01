@@ -8,12 +8,7 @@ import { SyncBadge } from "@/components/app/SyncBadge";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/app/PeriodFilter";
 import { APP_NAME } from "@/lib/config";
-import {
-  formatPeriodLabel,
-  periodDateRange,
-  todayManila,
-  type DatePeriod,
-} from "@/lib/dates";
+import { formatPeriodLabel, periodDateRange, todayManila, type DatePeriod } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
 import { homeSpaceOverview, spaceCash } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";

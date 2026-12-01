@@ -106,11 +106,7 @@ export function TxDialog() {
       });
     } else {
       const p = txDialog.preset ?? {};
-      setType(
-        p.type === "income" || p.type === "transfer" || p.type === "expense"
-          ? p.type
-          : "expense",
-      );
+      setType(p.type === "income" || p.type === "transfer" || p.type === "expense" ? p.type : "expense");
       setF({
         date: todayManila(),
         amount: "",
@@ -195,8 +191,7 @@ export function TxDialog() {
             to_account_id: f.to_account_id || undefined,
             fee: type === "transfer" ? fee : undefined,
             fee_category_id: type === "transfer" && fee ? f.fee_category_id : undefined,
-            loan_id:
-              edit?.data.type === "loan_repayment" ? f.loan_id || undefined : undefined,
+            loan_id: edit?.data.type === "loan_repayment" ? f.loan_id || undefined : undefined,
             note: f.note,
           },
           edit?.id,
