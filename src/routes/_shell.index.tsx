@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { HandCoins, PiggyBank, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, HandCoins, PiggyBank, Receipt, Wallet } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { Bar, Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { TxRow } from "@/components/app/TxRow";
@@ -103,6 +103,17 @@ function Dashboard() {
             label={isManaged ? "Fund cash on hand" : "Available balance"}
             value={cash}
             hint={`${accounts.filter((a) => !a.data.archived).length} account(s)`}
+            footer={
+              !isManaged && (
+                <Link
+                  to="/accounts"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-[#CCF8FF] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCF8FF]"
+                >
+                  Manage accounts
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              )
+            }
             tone={isManaged ? "managed" : undefined}
             variant="hero"
           />
