@@ -67,7 +67,11 @@ function BnplPage() {
   const savedAllowance = space?.data.bnpl_monthly_allowance;
   const savedMaxOutstanding = space?.data.bnpl_max_outstanding;
   const allowanceState = bnplLimitInputState(allowanceDraft, savedAllowance, limitsBusy);
-  const maxOutstandingState = bnplLimitInputState(maxOutstandingDraft, savedMaxOutstanding, limitsBusy);
+  const maxOutstandingState = bnplLimitInputState(
+    maxOutstandingDraft,
+    savedMaxOutstanding,
+    limitsBusy,
+  );
   const allowanceProgress = bnplLimitProgress(v.committed, savedAllowance);
   const outstandingProgress = bnplLimitProgress(v.outstanding, savedMaxOutstanding);
   const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
@@ -216,7 +220,8 @@ function BnplPage() {
       />
       <Panel title="My limits" className="mb-4">
         <p className="mb-4 text-sm text-muted-foreground">
-          Set personal reference amounts. These help you see how your current BNPL commitments compare.
+          Set personal reference amounts. These help you see how your current BNPL commitments
+          compare.
         </p>
         <form onSubmit={saveLimits} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -233,13 +238,12 @@ function BnplPage() {
                 aria-invalid={limitsTouched && allowanceState.invalid}
               />
               {limitsTouched && allowanceState.invalid && (
-                <p className="mt-1 text-xs text-destructive">Enter a valid amount or leave it empty.</p>
+                <p className="mt-1 text-xs text-destructive">
+                  Enter a valid amount or leave it empty.
+                </p>
               )}
             </Field>
-            <Field
-              label="Maximum outstanding BNPL balance (₱)"
-              htmlFor="bnpl-max-outstanding"
-            >
+            <Field label="Maximum outstanding BNPL balance (₱)" htmlFor="bnpl-max-outstanding">
               <Input
                 id="bnpl-max-outstanding"
                 inputMode="decimal"
@@ -287,7 +291,9 @@ function BnplPage() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Set a monthly allowance to see this month's due against it.</p>
+            <p className="text-sm text-muted-foreground">
+              Set a monthly allowance to see this month's due against it.
+            </p>
           )}
           {outstandingProgress ? (
             <div className="space-y-2">
@@ -306,7 +312,9 @@ function BnplPage() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Set a maximum outstanding balance to see your current balance against it.</p>
+            <p className="text-sm text-muted-foreground">
+              Set a maximum outstanding balance to see your current balance against it.
+            </p>
           )}
         </div>
       </Panel>
