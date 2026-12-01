@@ -365,7 +365,7 @@ export async function updatePlanDetails(
       kind: "transaction",
       id: purchase.id,
       space_id: mainId,
-      data: { ...tx, entries: buildEntries(tx) },
+      data: tx,
     },
   ]);
 }

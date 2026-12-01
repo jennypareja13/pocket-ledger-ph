@@ -1,16 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { CalendarClock, Plus } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
-import { Bar, Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
+import { Bar, Empty, Field, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
+import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { APP_NAME } from "@/lib/config";
 import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
 import { formatMonth, todayManila } from "@/lib/dates";
-import { formatPHP } from "@/lib/money";
+import { centsToInput, formatPHP } from "@/lib/money";
+import { bnplBudgetSaveState } from "@/lib/bnpl-budget-state";
+import { setBnplBudget } from "@/lib/bnpl-actions";
+import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
 export const Route = createFileRoute("/_shell/bnpl")({
@@ -34,12 +40,64 @@ export const Route = createFileRoute("/_shell/bnpl")({
 });
 
 function BnplPage() {
-  const { snap } = useApp();
-  const { spaceId } = useSpace();
+  const { store, snap } = useApp();
+  const { spaceId, space } = useSpace();
   const [creating, setCreating] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<Loan | null>(null);
+  const [budgetDraft, setBudgetDraft] = useState("");
+  const [budgetBusy, setBudgetBusy] = useState(false);
+  const [budgetSaved, setBudgetSaved] = useState(false);
+  const [budgetTouched, setBudgetTouched] = useState(false);
   const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
   const today = todayManila();
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
+  const savedBudget = space?.data.bnpl_budget;
+  const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
+
+  useEffect(() => {
+    setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
+    setBudgetSaved(false);
+  }, [space?.id, savedBudget]);
+
+  useEffect(() => {
+    if (!budgetSaved) return;
+    const timeout = window.setTimeout(() => setBudgetSaved(false), 2200);
+    return () => window.clearTimeout(timeout);
+  }, [budgetSaved]);
+
+  async function saveBudget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!store || !space || !v.enabled || !budgetState.canSave || budgetState.amount === null)
+      return;
+    setBudgetBusy(true);
+    setBudgetSaved(false);
+    try {
+      await setBnplBudget(store, space.id, budgetState.amount);
+      setBudgetDraft(centsToInput(budgetState.amount));
+      setBudgetTouched(false);
+      setBudgetSaved(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the BNPL budget.");
+    } finally {
+      setBudgetBusy(false);
+    }
+  }
+
+  async function removeBudget() {
+    if (!store || !space || !v.enabled) return;
+    setBudgetBusy(true);
+    setBudgetSaved(false);
+    try {
+      await setBnplBudget(store, space.id, null);
+      setBudgetDraft("");
+      setBudgetTouched(false);
+      toast.success("BNPL budget removed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not remove the BNPL budget.");
+    } finally {
+      setBudgetBusy(false);
+    }
+  }
 
   if (!v.enabled)
     return (
@@ -71,6 +129,48 @@ function BnplPage() {
           </Button>
         }
       />
+      <Panel title="BNPL monthly budget" className="mb-4">
+        <p className="text-sm text-muted-foreground">
+          Set one monthly limit shared by all BNPL providers. This budget is separate from category
+          budgets.
+        </p>
+        <form onSubmit={saveBudget} className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <Field label="Monthly limit (₱)" htmlFor="bnpl-monthly-budget">
+              <Input
+                id="bnpl-monthly-budget"
+                inputMode="decimal"
+                value={budgetDraft}
+                onChange={(event) => {
+                  setBudgetDraft(event.target.value);
+                  setBudgetTouched(true);
+                  setBudgetSaved(false);
+                }}
+                placeholder="e.g. 5000"
+                aria-invalid={budgetTouched && budgetState.invalid}
+                aria-describedby="bnpl-budget-feedback"
+              />
+            </Field>
+            <p id="bnpl-budget-feedback" className="mt-1 min-h-5 text-xs" aria-live="polite">
+              {budgetTouched && budgetState.invalid ? (
+                <span className="text-destructive">
+                  Enter a valid amount with up to two decimal places.
+                </span>
+              ) : budgetSaved ? (
+                <span className="text-teal-600 dark:text-teal-300">Saved ✓</span>
+              ) : null}
+            </p>
+          </div>
+          <Button type="submit" disabled={!budgetState.canSave}>
+            {budgetBusy ? "Saving…" : "Save BNPL budget"}
+          </Button>
+          {typeof savedBudget === "number" && (
+            <Button type="button" variant="outline" disabled={budgetBusy} onClick={removeBudget}>
+              Remove budget
+            </Button>
+          )}
+        </form>
+      </Panel>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Stat label="Unpaid this month" value={v.committed} hint={`${v.dueCount} installment(s)`} />
         <Stat
@@ -147,9 +247,19 @@ function BnplPage() {
                     <span className="num">{formatPHP(p.owed)} left</span>
                   </div>
                   <Bar pct={p.total ? Math.round((p.paidCount / p.total) * 100) : 0} />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {p.paidCount} of {p.total} paid
-                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      {p.paidCount} of {p.total} paid
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setEditingPlan(p.plan)}
+                    >
+                      <Pencil className="size-3.5" /> Edit
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -157,6 +267,7 @@ function BnplPage() {
         </Panel>
       </div>
       <BnplPlanDialog open={creating} onOpenChange={setCreating} />
+      <BnplPlanEditDialog plan={editingPlan} onClose={() => setEditingPlan(null)} />
       <BnplPlatformPayDialog group={paying} onClose={() => setPaying(null)} />
     </>
   );
