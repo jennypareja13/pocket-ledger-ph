@@ -334,9 +334,11 @@ describe("BNPL actions", () => {
     if (!paymentBefore) throw new Error("Missing payment history.");
     const purchaseBefore = before.transactions.find((tx) => tx.data.type === "bnpl_purchase");
     if (!purchaseBefore) throw new Error("Missing purchase transaction.");
-    const purchaseMovementBefore = purchaseBefore.data.entries.map(
-      ({ category_id, ...movement }) => movement,
-    );
+    const purchaseMovementBefore = purchaseBefore.data.entries.map(({ delta, loan_id, report }) => ({
+      delta,
+      loan_id,
+      report,
+    }));
     const balanceBefore = accountBalance(bank, before.transactions);
     const remindersBefore = bnplReminderView(before, main, "2026-11-23").map((item) => item.reminder);
     const category = before.categories.find((item) => item.data.name === "Shopping");
@@ -364,7 +366,7 @@ describe("BNPL actions", () => {
     expect(purchase?.data.category_id).toBe(category.id);
     expect(purchase?.data.note).toBe("Updated note");
     expect(
-      purchase?.data.entries.map(({ category_id, ...movement }) => movement),
+      purchase?.data.entries.map(({ delta, loan_id, report }) => ({ delta, loan_id, report })),
     ).toEqual(purchaseMovementBefore);
     expect(purchase?.data.entries.every((entry) => entry.category_id === category.id)).toBe(true);
     expect(paymentAfter).toEqual(paymentBefore);
