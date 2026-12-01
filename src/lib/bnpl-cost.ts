@@ -2,7 +2,7 @@ import { evenSplit } from "./bnpl-view";
 import { monthOf } from "./bnpl";
 import { isValidDate } from "./dates";
 
-const MAX_CENTAVOS = 10_000_000_000_000;
+import { MAX_CENTAVOS } from "./money";
 const validMoney = (value: number) =>
   Number.isSafeInteger(value) && value >= 0 && value <= MAX_CENTAVOS;
 
