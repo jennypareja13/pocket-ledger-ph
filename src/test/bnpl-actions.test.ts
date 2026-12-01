@@ -316,15 +316,25 @@ describe("BNPL actions", () => {
     ).toHaveLength(1);
   });
 
-  it("edits BNPL plan details while preserving installment schedule and linked accounting", async () => {
-    const { store, main, input } = await setup();
+  it("edits BNPL plan details while preserving installment schedule, payment history and account movements", async () => {
+    const { store, main, bank, input, pay } = await setup();
     const id = await createPlan(store, main, input());
+    const first = store.getSnapshot().loans.find((loan) => loan.id === id)?.data.bnpl?.schedule[0];
+    if (!first) throw new Error("Missing installment.");
+    await pay(id, first.id);
     const before = store.getSnapshot();
     const schedule = structuredClone(
       before.loans.find((loan) => loan.id === id)?.data.bnpl?.schedule,
     );
+    const paymentBefore = before.transactions.find((tx) => tx.data.installment_id === first.id);
+    const purchaseBefore = before.transactions.find(
+      (tx) => tx.data.type === "bnpl_purchase" && tx.data.loan_id === id,
+    );
     const category = before.categories.find((item) => item.data.name === "Shopping");
-    if (!category) throw new Error("Missing category.");
+    if (!category || !paymentBefore || !purchaseBefore) throw new Error("Missing BNPL records.");
+    const paymentEntries = structuredClone(paymentBefore.data.entries);
+    const purchaseEntries = structuredClone(purchaseBefore.data.entries);
+    const balanceBefore = accountBalance(bank, before.transactions);
     await updatePlanDetails(store, id, {
       description: "Updated appliance",
       provider: "Updated provider",
@@ -335,12 +345,18 @@ describe("BNPL actions", () => {
     const after = store.getSnapshot();
     const plan = after.loans.find((loan) => loan.id === id);
     const purchase = after.transactions.find((tx) => tx.data.type === "bnpl_purchase");
+    const paymentAfter = after.transactions.find((tx) => tx.id === paymentBefore.id);
     expect(plan?.data.label).toBe("Updated appliance");
     expect(plan?.data.bnpl?.provider).toBe("Updated provider");
     expect(plan?.data.bnpl?.schedule).toEqual(schedule);
     expect(purchase?.data.date).toBe("2026-11-07");
     expect(purchase?.data.category_id).toBe(category.id);
+    expect(purchase?.data.entries).toEqual(purchaseEntries);
+    expect(paymentAfter?.data).toEqual(paymentBefore.data);
+    expect(paymentAfter?.data.entries).toEqual(paymentEntries);
+    expect(accountBalance(bank, after.transactions)).toBe(balanceBefore);
     expect(periodTotals(main, after.transactions, "2026-11").expense).toBe(p(3000));
+    expect(after.transactions.filter((tx) => tx.data.type === "bnpl_payment")).toHaveLength(1);
   });
 
   it("edits or deletes a BNPL payment without changing the plan or other installments", async () => {
