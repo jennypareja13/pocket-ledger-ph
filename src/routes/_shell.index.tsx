@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, HandCoins, PiggyBank, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, HandCoins, Receipt, Wallet } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
-import { Bar, Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
+import { Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { TxRow } from "@/components/app/TxRow";
 import { SyncBadge } from "@/components/app/SyncBadge";
-import { HomeCharts } from "@/components/app/home-charts";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/app/PeriodFilter";
@@ -20,7 +19,6 @@ import {
 import { formatPHP } from "@/lib/money";
 import {
   accountBalance,
-  budgetRows,
   homeSpaceOverview,
   loanOutstanding,
   ordinaryLoans,
@@ -29,12 +27,7 @@ import {
 } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
 import { accountTypeLabel } from "@/lib/labels";
-import {
-  Card,
-  CoinStack,
-  Vault,
-  Wallet as WalletIllustration,
-} from "@/components/app/illustrations";
+import { CoinStack, Vault, Wallet as WalletIllustration } from "@/components/app/illustrations";
 
 export const Route = createFileRoute("/_shell/")({
   head: () => ({
@@ -56,19 +49,15 @@ export const Route = createFileRoute("/_shell/")({
 
 function Dashboard() {
   const { snap, openTx } = useApp();
-  const { space, spaceId, accounts, categories, transactions, budgets, loans } = useSpace();
+  const { space, spaceId, accounts, transactions, loans } = useSpace();
   const [period, setPeriod] = useState<DatePeriod>("month");
   const [anchor, setAnchor] = useState(todayManila());
   if (!space || !spaceId) return null;
   const range = periodDateRange(period, anchor);
-  const month = anchor.slice(0, 7);
   const periodLabel = formatPeriodLabel(period, anchor);
   const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to);
   const cash = spaceCash(spaceId, snap.accounts, snap.transactions);
   const recv = spaceReceivable(spaceId, snap.loans, snap.transactions);
-  const budget = budgetRows(spaceId, month, categories, budgets, transactions).filter(
-    (r) => r.limit > 0,
-  );
   const openLoans = ordinaryLoans(loans)
     .map((l) => ({
       l,
@@ -124,7 +113,6 @@ function Dashboard() {
         <Stat label="Net cash flow" value={t.net} tone="net" hint="Excludes transfers & loans" />
       </div>
 
-      <HomeCharts spaceId={spaceId} month={month} txs={snap.transactions} categories={categories} />
       <BnplReminderPanel spaceId={spaceId} compact />
 
       {managed.length > 0 && (
@@ -211,46 +199,6 @@ function Dashboard() {
                       </span>
                     </li>
                   ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel
-            title="Budgets this month"
-            action={
-              <Link to="/budgets" className="text-xs font-medium text-primary">
-                Edit
-              </Link>
-            }
-          >
-            {budget.length === 0 ? (
-              <Empty
-                icon={<PiggyBank />}
-                illustration={<Card className="size-14" />}
-                title="No budgets set"
-                action={
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/budgets">Set budgets</Link>
-                  </Button>
-                }
-              />
-            ) : (
-              <ul className="space-y-3">
-                {budget.slice(0, 5).map((r) => (
-                  <li key={r.category.id}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span>{r.category.data.name}</span>
-                      <span
-                        className={
-                          r.over ? "num font-medium text-expense" : "num text-muted-foreground"
-                        }
-                      >
-                        {formatPHP(r.spent)} / {formatPHP(r.limit)}
-                      </span>
-                    </div>
-                    <Bar pct={r.pct} over={r.over} />
-                  </li>
-                ))}
               </ul>
             )}
           </Panel>

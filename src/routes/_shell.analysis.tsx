@@ -198,6 +198,9 @@ function Analysis() {
                 Expenses
               </span>
             </div>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              Bars show whole months. They don't change with the day or week filter.
+            </p>
           </Panel>
           <Panel title="Top expense categories" className="lg:col-span-2">
             {cats.map((c, i) => (

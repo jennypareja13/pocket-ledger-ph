@@ -24,12 +24,12 @@ import { Card } from "@/components/app/illustrations";
 export const Route = createFileRoute("/_shell/transactions")({
   head: () => ({
     meta: [
-      { title: `Activity — ${APP_NAME}` },
+      { title: `All transactions — ${APP_NAME}` },
       {
         name: "description",
         content: "Review transactions and income and expense insights for a selected period.",
       },
-      { property: "og:title", content: `Activity — ${APP_NAME}` },
+      { property: "og:title", content: `All transactions — ${APP_NAME}` },
       {
         property: "og:description",
         content: "Review transactions and income and expense insights for a selected period.",
@@ -77,7 +77,7 @@ function Transactions() {
   return (
     <>
       <PageHeader
-        title="Activity"
+        title="All transactions"
         subtitle={space?.data.name}
         actions={
           <Button onClick={() => openTx()}>
@@ -93,7 +93,7 @@ function Transactions() {
           onAnchorChange={setAnchor}
         />
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Activity insights">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Transaction insights">
         <Stat label="Income" value={insights.income} tone="income" hint={periodLabel} />
         <Stat label="Expenses" value={insights.expense} tone="expense" hint={periodLabel} />
         <Stat
