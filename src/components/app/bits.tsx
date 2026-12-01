@@ -105,7 +105,8 @@ export function Stat({
           className={cn(
             "num mt-2 text-2xl font-semibold",
             color,
-            variant === "hero" && (footer ? "text-3xl text-white" : "text-3xl text-white sm:text-4xl"),
+            variant === "hero" &&
+              (footer ? "text-3xl text-white" : "text-3xl text-white sm:text-4xl"),
           )}
         >
           {tone === "net" ? formatSignedPHP(value) : formatPHP(value)}
