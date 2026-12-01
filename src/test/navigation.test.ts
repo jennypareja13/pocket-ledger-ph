@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { getNavItems, isActiveNavItem } from "@/lib/navigation";
+
+describe("getNavItems", () => {
+  it("orders the desktop sidebar with BNPL before Analysis and More last", () => {
+    expect(getNavItems({ bnplEnabled: true, isDesktop: true })).toEqual([
+      { kind: "route", to: "/", label: "Home", icon: "home" },
+      { kind: "route", to: "/budgets", label: "Budgets", icon: "budgets" },
+      { kind: "route", to: "/bnpl", label: "BNPL", icon: "bnpl" },
+      { kind: "route", to: "/analysis", label: "Analysis", icon: "analysis" },
+      { kind: "more", label: "More", icon: "more", placement: "sidebar" },
+    ]);
+  });
+
+  it("places BNPL in the center of the five mobile items", () => {
+    expect(getNavItems({ bnplEnabled: true, isDesktop: false }).map((item) => item.label)).toEqual([
+      "Home",
+      "Budgets",
+      "BNPL",
+      "Analysis",
+      "More",
+    ]);
+  });
+
+  it("hides BNPL when tracking is disabled", () => {
+    expect(getNavItems({ bnplEnabled: false, isDesktop: false }).map((item) => item.label)).toEqual([
+      "Home",
+      "Budgets",
+      "Analysis",
+      "More",
+    ]);
+    expect(getNavItems({ bnplEnabled: false, isDesktop: true }).map((item) => item.label)).toEqual([
+      "Home",
+      "Budgets",
+      "Analysis",
+      "More",
+    ]);
+  });
+});
+
+describe("isActiveNavItem", () => {
+  it("activates Home only on the root path", () => {
+    expect(isActiveNavItem("/", "/")).toBe(true);
+    expect(isActiveNavItem("/", "/transactions")).toBe(false);
+  });
+
+  it("activates Budgets only on /budgets, not on BNPL or the legacy loans path", () => {
+    expect(isActiveNavItem("/budgets", "/budgets")).toBe(true);
+    expect(isActiveNavItem("/budgets", "/bnpl")).toBe(false);
+    expect(isActiveNavItem("/budgets", "/loans")).toBe(false);
+  });
+
+  it("activates BNPL only on the exact /bnpl path", () => {
+    expect(isActiveNavItem("/bnpl", "/bnpl")).toBe(true);
+    expect(isActiveNavItem("/bnpl", "/budgets")).toBe(false);
+    expect(isActiveNavItem("/bnpl", "/bnpl/details")).toBe(false);
+  });
+});
