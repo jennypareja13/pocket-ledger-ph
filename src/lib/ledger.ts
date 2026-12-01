@@ -5,6 +5,20 @@ import { bnplPaymentEntries, bnplPurchaseEntries } from "./bnpl";
 
 type TxInput = Omit<TxData, "entries">;
 
+const LOAN_ID_TYPES = new Set<TxData["type"]>([
+  "lend",
+  "loan_repayment",
+  "bnpl_purchase",
+  "bnpl_payment",
+]);
+
+/** Return a clear validation error when a transaction type cannot carry loan_id. */
+export function loanIdTypeError(tx: Pick<TxData, "type" | "loan_id">): string | null {
+  return tx.loan_id !== undefined && !LOAN_ID_TYPES.has(tx.type)
+    ? "Only lending, loan repayment, and BNPL transactions may reference a loan."
+    : null;
+}
+
 /**
  * Build the linked balance movements for one transaction.
  * Transfer principal and loan principal never carry a `report` flag,
@@ -12,6 +26,8 @@ type TxInput = Omit<TxData, "entries">;
  * single extra debit on the source account flagged as an expense.
  */
 export function buildEntries(tx: TxInput): Entry[] {
+  const loanIdError = loanIdTypeError(tx);
+  if (loanIdError) throw new Error(loanIdError);
   const a = tx.amount;
   switch (tx.type) {
     case "income":
@@ -77,6 +93,8 @@ export interface ValidationCtx {
 }
 
 export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
+  const loanIdError = loanIdTypeError(tx);
+  if (loanIdError) return loanIdError;
   const isInt = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n);
   if (!isValidDate(tx.date)) return "Choose a valid date.";
   if (!isInt(tx.amount) || Math.abs(tx.amount) > MAX_CENTAVOS) return "Enter a valid amount.";

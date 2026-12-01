@@ -43,20 +43,18 @@ function movement(id: string, loanId: string, delta: number, type: TxType): Tx {
 }
 
 describe("available transaction tabs", () => {
-  it("offers all five transaction types for a new transaction", () => {
-    expect(availableTxTabs({})).toEqual([
-      "expense",
-      "income",
-      "transfer",
-      "lend",
-      "loan_repayment",
-    ]);
+  it("offers only the three ordinary transaction types for a new transaction", () => {
+    expect(availableTxTabs({})).toEqual(["expense", "income", "transfer"]);
   });
 
   it.each(["lend", "loan_repayment"] as const)(
-    "keeps a %s preset limited to its existing transaction type",
+    "does not expose a %s type through a new-transaction preset",
     (type) => {
-      expect(availableTxTabs({ preset: { type } })).toEqual([type]);
+      expect(availableTxTabs({ preset: { type } })).toEqual([
+        "expense",
+        "income",
+        "transfer",
+      ]);
     },
   );
 

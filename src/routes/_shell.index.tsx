@@ -1,33 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, HandCoins, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, Receipt } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { TxRow } from "@/components/app/TxRow";
 import { SyncBadge } from "@/components/app/SyncBadge";
-import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/app/PeriodFilter";
 import { APP_NAME } from "@/lib/config";
 import {
-  formatDate,
   formatPeriodLabel,
   periodDateRange,
   todayManila,
   type DatePeriod,
 } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
-import {
-  accountBalance,
-  homeSpaceOverview,
-  loanOutstanding,
-  ordinaryLoans,
-  spaceCash,
-  spaceReceivable,
-} from "@/lib/selectors";
+import { homeSpaceOverview, spaceCash } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
-import { accountTypeLabel } from "@/lib/labels";
-import { CoinStack, Vault, Wallet as WalletIllustration } from "@/components/app/illustrations";
+import { CoinStack } from "@/components/app/illustrations";
 
 export const Route = createFileRoute("/_shell/")({
   head: () => ({
@@ -35,12 +25,12 @@ export const Route = createFileRoute("/_shell/")({
       { title: `Dashboard — ${APP_NAME}` },
       {
         name: "description",
-        content: "Your balances, monthly cash flow, budgets and money owed to you at a glance.",
+        content: "Your balances, income, expenses and recent transactions at a glance.",
       },
       { property: "og:title", content: `Dashboard — ${APP_NAME}` },
       {
         property: "og:description",
-        content: "Your balances, monthly cash flow, budgets and money owed to you at a glance.",
+        content: "Your balances, income, expenses and recent transactions at a glance.",
       },
     ],
   }),
@@ -49,7 +39,7 @@ export const Route = createFileRoute("/_shell/")({
 
 function Dashboard() {
   const { snap, openTx } = useApp();
-  const { space, spaceId, accounts, transactions, loans } = useSpace();
+  const { space, spaceId, accounts, transactions } = useSpace();
   const [period, setPeriod] = useState<DatePeriod>("month");
   const [anchor, setAnchor] = useState(todayManila());
   if (!space || !spaceId) return null;
@@ -57,14 +47,6 @@ function Dashboard() {
   const periodLabel = formatPeriodLabel(period, anchor);
   const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to);
   const cash = spaceCash(spaceId, snap.accounts, snap.transactions);
-  const recv = spaceReceivable(spaceId, snap.loans, snap.transactions);
-  const openLoans = ordinaryLoans(loans)
-    .map((l) => ({
-      l,
-      out: loanOutstanding(l.id, snap.transactions),
-      who: snap.borrowers.find((b) => b.id === l.data.borrower_id)?.data.name,
-    }))
-    .filter((x) => x.out > 0);
   const managed = homeSpaceOverview(spaceId, snap.spaces);
   const isManaged = space.data.type === "managed";
 
@@ -86,7 +68,7 @@ function Dashboard() {
         <SyncBadge />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="col-span-2 lg:col-span-2">
           <Stat
             label={isManaged ? "Fund cash on hand" : "Available balance"}
@@ -107,13 +89,15 @@ function Dashboard() {
             variant="hero"
           />
         </div>
-        <Stat label="Owed to this space" value={recv} hint="Receivable, not cash" />
         <Stat label="Income" value={t.income} tone="income" hint={periodLabel} />
         <Stat label="Expenses" value={t.expense} tone="expense" hint={periodLabel} />
-        <Stat label="Net cash flow" value={t.net} tone="net" hint="Excludes transfers & loans" />
+        <Stat
+          label="Net cash flow"
+          value={t.net}
+          tone="net"
+          hint="Excludes transfer amounts & loan principal/repayments"
+        />
       </div>
-
-      <BnplReminderPanel spaceId={spaceId} compact />
 
       {managed.length > 0 && (
         <Panel title="Managed funds - held for others" className="mt-4">
@@ -131,7 +115,7 @@ function Dashboard() {
         </Panel>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-4">
         <Panel
           title="Recent transactions"
           action={
@@ -151,7 +135,7 @@ function Dashboard() {
                 </Button>
               }
             >
-              Record income, expenses, transfers or loans. Everything saves on this device first.
+              Record income, expenses or transfers. Everything saves on this device first.
             </Empty>
           ) : (
             <div className="-mx-2">
@@ -161,81 +145,6 @@ function Dashboard() {
             </div>
           )}
         </Panel>
-
-        <div className="space-y-4">
-          <Panel
-            title="Accounts"
-            action={
-              <Link to="/accounts" className="text-xs font-medium text-primary">
-                Manage
-              </Link>
-            }
-          >
-            {accounts.filter((a) => !a.data.archived).length === 0 ? (
-              <Empty
-                icon={<Wallet />}
-                illustration={<WalletIllustration className="size-14" />}
-                title="No accounts in this space"
-                action={
-                  <Button asChild size="sm">
-                    <Link to="/accounts">Add account</Link>
-                  </Button>
-                }
-              />
-            ) : (
-              <ul className="space-y-2">
-                {accounts
-                  .filter((a) => !a.data.archived)
-                  .map((a) => (
-                    <li key={a.id} className="flex justify-between text-sm">
-                      <span>
-                        {a.data.name}{" "}
-                        <span className="text-xs text-muted-foreground">
-                          · {accountTypeLabel(a.data.type)}
-                        </span>
-                      </span>
-                      <span className="num font-medium">
-                        {formatPHP(accountBalance(a.id, snap.transactions))}
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel title="Money owed to me">
-            {openLoans.length === 0 ? (
-              <Empty
-                icon={<HandCoins />}
-                illustration={<Vault className="size-14" />}
-                title="Nobody owes this space money"
-              />
-            ) : (
-              <ul className="space-y-2">
-                {openLoans.slice(0, 5).map(({ l, out, who }) => (
-                  <li key={l.id}>
-                    <button
-                      type="button"
-                      onClick={() => openTx({ preset: { type: "loan_repayment", loan_id: l.id } })}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      <span>
-                        {who}
-                        {l.data.due_date && (
-                          <span className="text-xs text-muted-foreground">
-                            {" "}
-                            · due {formatDate(l.data.due_date)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="num shrink-0 font-medium">{formatPHP(out)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
       </div>
     </>
   );

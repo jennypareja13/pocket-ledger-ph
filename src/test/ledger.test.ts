@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createAccount, createLoan, createSpace, saveTransaction } from "@/lib/actions";
+import { createAccount, createLoan, createSpace, deleteLoan, saveTransaction } from "@/lib/actions";
 import { accountBalance, loanOutstanding, periodTotals, spaceCash } from "@/lib/selectors";
+import { buildEntries, loanIdTypeError } from "@/lib/ledger";
 import { LedgerStore, memoryPersistence, type Persistence } from "@/lib/store";
 import { syncOnce, type PushResult, type Remote, type RemoteRow } from "@/lib/sync-engine";
 import type { LocalRecord } from "@/lib/types";
@@ -223,5 +224,101 @@ describe("acceptance: offline durability and idempotent sync", () => {
     const before = rows.size;
     await syncOnce(reloaded, remote);
     expect(rows.size).toBe(before);
+  });
+});
+
+describe("loan_id transaction type safety", () => {
+  it.each(["lend", "loan_repayment", "bnpl_purchase", "bnpl_payment"] as const)(
+    "accepts loan_id for %s",
+    (type) => {
+      expect(loanIdTypeError({ type, loan_id: "loan-1" })).toBeNull();
+    },
+  );
+
+  it.each(["expense", "income", "transfer", "adjustment"] as const)(
+    "rejects loan_id for %s",
+    (type) => {
+      expect(loanIdTypeError({ type, loan_id: "loan-1" })).toBe(
+        "Only lending, loan repayment, and BNPL transactions may reference a loan.",
+      );
+    },
+  );
+
+  it("also protects direct entry construction from an invalid loan_id", () => {
+    expect(() =>
+      buildEntries({
+        type: "expense",
+        date: DATE,
+        amount: P(10),
+        account_id: "cash",
+        loan_id: "loan-1",
+      }),
+    ).toThrow("Only lending, loan repayment, and BNPL transactions may reference a loan.");
+  });
+});
+
+describe("legacy loan edit and delete compatibility", () => {
+  it("edits an existing repayment and keeps the loan link and balance movements", async () => {
+    const { store, space, cash, snap } = await setup();
+    const [b] = await store.apply([{ kind: "borrower", space_id: space, data: { name: "Ana" } }]);
+    const loanId = await createLoan(store, snap(), space, {
+      borrower_id: b!.id,
+      account_id: cash,
+      principal: P(2000),
+      date: DATE,
+    });
+    const repayment = await saveTransaction(store, snap(), space, {
+      type: "loan_repayment",
+      date: DATE,
+      amount: P(500),
+      account_id: cash,
+      loan_id: loanId,
+    });
+
+    await saveTransaction(
+      store,
+      snap(),
+      space,
+      {
+        type: "loan_repayment",
+        date: DATE,
+        amount: P(700),
+        account_id: cash,
+        loan_id: repayment.data.loan_id,
+      },
+      repayment.id,
+    );
+
+    const updated = snap().transactions.find((tx) => tx.id === repayment.id);
+    expect(updated?.data.type).toBe("loan_repayment");
+    expect(updated?.data.loan_id).toBe(loanId);
+    expect(accountBalance(cash, snap().transactions)).toBe(P(3700));
+    expect(loanOutstanding(loanId, snap().transactions)).toBe(P(1300));
+  });
+
+  it("deletes a legacy loan and its repayments while restoring account balances", async () => {
+    const { store, space, cash, snap } = await setup();
+    const [b] = await store.apply([{ kind: "borrower", space_id: space, data: { name: "Ben" } }]);
+    const loanId = await createLoan(store, snap(), space, {
+      borrower_id: b!.id,
+      account_id: cash,
+      principal: P(1000),
+      date: DATE,
+    });
+    await saveTransaction(store, snap(), space, {
+      type: "loan_repayment",
+      date: DATE,
+      amount: P(300),
+      account_id: cash,
+      loan_id: loanId,
+    });
+
+    await deleteLoan(store, snap(), loanId);
+
+    expect(snap().loans.find((loan) => loan.id === loanId)?.deleted).toBe(true);
+    expect(
+      snap().transactions.filter((tx) => tx.data.loan_id === loanId && !tx.deleted),
+    ).toHaveLength(0);
+    expect(accountBalance(cash, snap().transactions)).toBe(P(5000));
   });
 });
