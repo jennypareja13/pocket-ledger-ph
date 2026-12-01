@@ -1,17 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
-import { Bar, Empty, PageHeader, Panel, Stat } from "@/components/app/bits";
+import { Bar, Empty, Field, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
 import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { APP_NAME } from "@/lib/config";
 import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
 import { formatMonth, todayManila } from "@/lib/dates";
-import { centsToInput, formatPHP, parseAmount } from "@/lib/money";
+import { centsToInput, formatPHP } from "@/lib/money";
 import { bnplBudgetSaveState } from "@/lib/bnpl-budget-state";
 import { setBnplBudget } from "@/lib/bnpl-actions";
 import type { Loan } from "@/lib/types";
@@ -45,6 +47,7 @@ function BnplPage() {
   const [budgetDraft, setBudgetDraft] = useState("");
   const [budgetBusy, setBudgetBusy] = useState(false);
   const [budgetSaved, setBudgetSaved] = useState(false);
+  const [budgetTouched, setBudgetTouched] = useState(false);
   const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
   const today = todayManila();
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
@@ -62,7 +65,7 @@ function BnplPage() {
     return () => window.clearTimeout(timeout);
   }, [budgetSaved]);
 
-  async function saveBudget(event: React.FormEvent<HTMLFormElement>) {
+  async function saveBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!store || !space || !v.enabled || !budgetState.canSave || budgetState.amount === null)
       return;
@@ -71,6 +74,7 @@ function BnplPage() {
     try {
       await setBnplBudget(store, space.id, budgetState.amount);
       setBudgetDraft(centsToInput(budgetState.amount));
+      setBudgetTouched(false);
       setBudgetSaved(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save the BNPL budget.");
@@ -86,6 +90,7 @@ function BnplPage() {
     try {
       await setBnplBudget(store, space.id, null);
       setBudgetDraft("");
+      setBudgetTouched(false);
       toast.success("BNPL budget removed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not remove the BNPL budget.");
@@ -130,24 +135,23 @@ function BnplPage() {
         </p>
         <form onSubmit={saveBudget} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
-            <label htmlFor="bnpl-monthly-budget" className="mb-1 block text-sm font-medium">
-              Monthly limit (₱)
-            </label>
-            <input
-              id="bnpl-monthly-budget"
-              inputMode="decimal"
-              value={budgetDraft}
-              onChange={(event) => {
-                setBudgetDraft(event.target.value);
-                setBudgetSaved(false);
-              }}
-              placeholder="e.g. 5000"
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-invalid={budgetDraft.length > 0 && budgetState.invalid}
-              aria-describedby="bnpl-budget-feedback"
-            />
+            <Field label="Monthly limit (₱)" htmlFor="bnpl-monthly-budget">
+              <Input
+                id="bnpl-monthly-budget"
+                inputMode="decimal"
+                value={budgetDraft}
+                onChange={(event) => {
+                  setBudgetDraft(event.target.value);
+                  setBudgetTouched(true);
+                  setBudgetSaved(false);
+                }}
+                placeholder="e.g. 5000"
+                aria-invalid={budgetTouched && budgetState.invalid}
+                aria-describedby="bnpl-budget-feedback"
+              />
+            </Field>
             <p id="bnpl-budget-feedback" className="mt-1 min-h-5 text-xs" aria-live="polite">
-              {budgetDraft.length > 0 && budgetState.invalid ? (
+              {budgetTouched && budgetState.invalid ? (
                 <span className="text-destructive">Enter a valid amount with up to two decimal places.</span>
               ) : budgetSaved ? (
                 <span className="text-teal-600 dark:text-teal-300">Saved ✓</span>
