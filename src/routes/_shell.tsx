@@ -1,16 +1,18 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeftRight, BarChart3, LayoutDashboard, Menu, PiggyBank, Plus } from "lucide-react";
+import { BarChart3, CalendarClock, LayoutDashboard, Menu, PiggyBank, Plus } from "lucide-react";
 import { AppProvider, useApp, useSpace } from "@/components/app/AppProvider";
 import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
 import { Field, Select, Spinner } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { VaultLogo } from "@/components/app/vault-logo";
 import { mainSpaces } from "@/lib/selectors";
+import { bnplEnabled } from "@/lib/bnpl-actions";
+import { getNavItems, isActiveNavItem } from "@/lib/navigation";
 import { APP_NAME } from "@/lib/config";
 import { createAccount, createSpace } from "@/lib/actions";
 import { parseAmount } from "@/lib/money";
@@ -35,24 +37,19 @@ export const Route = createFileRoute("/_shell")({
   component: ShellRoute,
 });
 
-const NAV = [
-  { to: "/", label: "Home", icon: LayoutDashboard },
-  { to: "/transactions", label: "Activity", icon: ArrowLeftRight },
-  { to: "/budgets", label: "Plan", icon: PiggyBank },
-  { to: "/analysis", label: "Analysis", icon: BarChart3 },
-] as const;
-const MOBILE = ["/", "/transactions", "/budgets", "/analysis"];
 const MORE_NAV = [
   { to: "/accounts", label: "Accounts" },
   { to: "/spaces", label: "Spaces & categories" },
-  { to: "/settings", label: "Settings & sync" },
+  { to: "/settings", label: "Settings" },
 ];
 
-function isActiveNavItem(to: string, pathname: string) {
-  if (to === "/") return pathname === "/";
-  if (to === "/budgets") return ["/budgets", "/bnpl", "/loans"].includes(pathname);
-  return pathname.startsWith(to);
-}
+const NAV_ICONS = {
+  home: LayoutDashboard,
+  budgets: PiggyBank,
+  bnpl: CalendarClock,
+  analysis: BarChart3,
+  more: Menu,
+};
 
 type ConsentState = "loading" | "required" | "required-guest" | "accepted" | "guest" | "error";
 function ShellRoute() {
@@ -216,9 +213,20 @@ function Gate() {
   return <Layout />;
 }
 
-function SpacePicker({ className }: { className?: string }) {
+function SpacePicker({ className, desktop = false }: { className?: string; desktop?: boolean }) {
   const { snap, spaceId, setSpaceId } = useApp();
   const spaces = snap.spaces.filter((s) => !s.data.archived);
+  const selectedSpace = spaces.find((s) => s.id === spaceId);
+
+  if (spaces.length <= 1) {
+    if (!desktop) return null;
+    return (
+      <p className={cn(className, "truncate px-3 py-1 text-xs font-medium text-sidebar-foreground/70")}>
+        {selectedSpace?.data.name}
+      </p>
+    );
+  }
+
   return (
     <div className={className}>
       <label htmlFor="space-pick" className="sr-only">
@@ -251,17 +259,42 @@ function SpacePicker({ className }: { className?: string }) {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({
+  bnplOn,
+  onMoreClick,
+}: {
+  bnplOn: boolean;
+  onMoreClick: () => void;
+}) {
   const loc = useLocation();
   return (
     <nav className="space-y-0.5" aria-label="Main">
-      {NAV.map(({ to, label, icon: Icon }) => {
-        const active = isActiveNavItem(to, loc.pathname);
+      {getNavItems({ bnplEnabled: bnplOn, isDesktop: true }).map((item) => {
+        const Icon = NAV_ICONS[item.icon];
+        if (item.kind === "more") {
+          const active = MORE_NAV.some((entry) => loc.pathname.startsWith(entry.to));
+          return (
+            <button
+              key="more"
+              type="button"
+              onClick={onMoreClick}
+              aria-haspopup="dialog"
+              className={cn(
+                "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                active
+                  ? "bg-[image:var(--gradient-active)] text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
+              )}
+            >
+              <Icon className="size-4" /> More
+            </button>
+          );
+        }
+        const active = isActiveNavItem(item.to, loc.pathname);
         return (
           <Link
-            key={to}
-            to={to}
-            onClick={onNavigate}
+            key={item.to}
+            to={item.to}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               active
@@ -269,7 +302,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
             )}
           >
-            <Icon className="size-4" /> {label}
+            <Icon className="size-4" /> {item.label}
           </Link>
         );
       })}
@@ -301,24 +334,24 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function Layout() {
-  const { openTx } = useApp();
+  const { snap, openTx } = useApp();
   const { space } = useSpace();
   const loc = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
+  const bnplOn =
+    !!space &&
+    mainSpaces(snap.spaces).some((item) => item.id === space.id) &&
+    bnplEnabled(snap, space.id);
   return (
     <div className="min-h-screen md:grid md:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-sidebar-border bg-sidebar/90 p-4 shadow-soft backdrop-blur-xl md:flex">
         <Link to="/" className="mb-6 flex items-center gap-2 px-2">
           <VaultLogo />
         </Link>
-        <SpacePicker className="mb-4" />
-        <NavLinks />
-        <div className="mt-3 border-t border-sidebar-border pt-3">
-          <Sheet open={desktopMoreOpen} onOpenChange={setDesktopMoreOpen}>
-            <SheetTrigger className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/60">
-              <Menu className="size-4" /> More
-            </SheetTrigger>
+        <SpacePicker className="mb-4" desktop />
+        <NavLinks bnplOn={bnplOn} onMoreClick={() => setDesktopMoreOpen(true)} />
+        <Sheet open={desktopMoreOpen} onOpenChange={setDesktopMoreOpen}>
             <SheetContent side="left" className="border-sidebar-border bg-sidebar/95">
               <SheetHeader>
                 <SheetTitle>{APP_NAME}</SheetTitle>
@@ -327,8 +360,7 @@ function Layout() {
                 <MoreLinks onNavigate={() => setDesktopMoreOpen(false)} />
               </div>
             </SheetContent>
-          </Sheet>
-        </div>
+        </Sheet>
         <div className="mt-auto space-y-3">
           <Button className="w-full" onClick={() => openTx()}>
             <Plus /> Add transaction
@@ -365,14 +397,39 @@ function Layout() {
       </Button>
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/80 bg-card/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgb(0_57_66_/_8%)] md:hidden"
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-30 grid border-t border-border/80 bg-card/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgb(0_57_66_/_8%)] md:hidden",
+          bnplOn ? "grid-cols-5" : "grid-cols-4",
+        )}
       >
-        {MOBILE.flatMap((to) => NAV.filter((n) => n.to === to)).map(({ to, label, icon: Icon }) => {
-          const active = to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(to);
+        {getNavItems({ bnplEnabled: bnplOn, isDesktop: false }).map((item) => {
+          if (item.kind === "more") {
+            const active = MORE_NAV.some((entry) => loc.pathname.startsWith(entry.to));
+            return (
+              <button
+                key="more"
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
+                className={cn(
+                  "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <span className="grid size-8 place-items-center rounded-xl">
+                  <Menu className="size-5" />
+                </span>
+                More
+              </button>
+            );
+          }
+          const Icon = NAV_ICONS[item.icon];
+          const active = isActiveNavItem(item.to, loc.pathname);
           return (
             <Link
-              key={to}
-              to={to}
+              key={item.to}
+              to={item.to}
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "text-primary" : "text-muted-foreground",
@@ -386,32 +443,21 @@ function Layout() {
               >
                 <Icon className="size-5" />
               </span>
-              {label}
+              {item.label}
             </Link>
           );
         })}
-        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetTrigger
-            className={cn(
-              "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              MORE_NAV.some((item) => loc.pathname.startsWith(item.to))
-                ? "text-primary"
-                : "text-muted-foreground",
-            )}
-          >
-            <Menu className="size-5" />
-            More
-          </SheetTrigger>
-          <SheetContent side="bottom" className="border-sidebar-border bg-sidebar/95">
-            <SheetHeader>
-              <SheetTitle>{APP_NAME}</SheetTitle>
-            </SheetHeader>
-            <div className="px-2 pb-6">
-              <MoreLinks onNavigate={() => setMoreOpen(false)} />
-            </div>
-          </SheetContent>
-        </Sheet>
       </nav>
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent side="bottom" className="border-sidebar-border bg-sidebar/95">
+          <SheetHeader>
+            <SheetTitle>{APP_NAME}</SheetTitle>
+          </SheetHeader>
+          <div className="px-2 pb-6">
+            <MoreLinks onNavigate={() => setMoreOpen(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
       <TxDialog />
     </div>
   );
