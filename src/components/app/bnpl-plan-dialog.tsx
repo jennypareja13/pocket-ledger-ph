@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { Field, Select } from "@/components/app/bits";
@@ -7,10 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BNPL_MAX_MONTHS, monthOf, scheduleDates, type Installment } from "@/lib/bnpl";
 import { createPlan } from "@/lib/bnpl-actions";
-import { evenSplit } from "@/lib/bnpl-view";
-import { formatMonth, todayManila } from "@/lib/dates";
+import { bnplView, evenSplit } from "@/lib/bnpl-view";
+import { todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP, parseAmount } from "@/lib/money";
-import { bnplView } from "@/lib/bnpl-view";
 import { bnplNewPlanLimitImpact } from "@/lib/bnpl-limits";
 import { cn } from "@/lib/utils";
 
@@ -56,23 +55,21 @@ export function BnplPlanDialog({
   const total = parsed.reduce<number>((s, a) => s + (a ?? 0), 0);
   const limit = space?.data.bnpl_budget;
   const currentView = space ? bnplView(snap, space.id, today) : null;
-  const limitImpact = useMemo(() => {
-    if (!currentView || parsed.some((amount) => amount === null || amount <= 0)) return null;
-    const currentMonth = currentView.month;
-    const newMonthDue = dates.reduce(
-      (sum, dueDate, index) =>
-        monthOf(dueDate) === currentMonth ? sum + (parsed[index] ?? 0) : sum,
-      0,
-    );
-    return bnplNewPlanLimitImpact({
-      currentOutstanding: currentView.outstanding,
-      newPlanTotal: total,
-      maxOutstanding: space?.data.bnpl_max_outstanding,
-      currentMonthDue: currentView.committed,
-      newMonthDue,
-      monthlyBudget: limit,
-    });
-  }, [currentView, dates, limit, parsed, space?.data.bnpl_max_outstanding, total]);
+  const limitImpact =
+    !currentView || parsed.some((amount) => amount === null || amount <= 0)
+      ? null
+      : bnplNewPlanLimitImpact({
+          currentOutstanding: currentView.outstanding,
+          newPlanTotal: total,
+          maxOutstanding: space?.data.bnpl_max_outstanding,
+          currentMonthDue: currentView.committed,
+          newMonthDue: dates.reduce(
+            (sum, dueDate, index) =>
+              monthOf(dueDate) === currentView.month ? sum + (parsed[index] ?? 0) : sum,
+            0,
+          ),
+          monthlyBudget: limit,
+        });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
