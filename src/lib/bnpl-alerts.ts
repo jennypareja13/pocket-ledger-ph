@@ -34,9 +34,29 @@ export function bnplOverspendingAlerts(
   };
 }
 
-/** Device-local dismissal, isolated by Main Space and Asia/Manila calendar month. */
-export function bnplAlertDismissalKey(spaceId: string, month: string): string {
-  return `pocketvault:bnpl-alert-dismissed:v1:${encodeURIComponent(spaceId)}:${month}`;
+export type BnplAlertType = "80-percent" | "100-percent" | "budget-left";
+
+/** Device-local dismissal, isolated by Main Space, Asia/Manila month and alert type. */
+export function bnplAlertDismissalKey(
+  spaceId: string,
+  month: string,
+  alertType?: BnplAlertType,
+): string {
+  const base = `pocketvault:bnpl-alert-dismissed:v1:${encodeURIComponent(spaceId)}:${month}`;
+  return alertType ? `${base}:${alertType}` : base;
+}
+
+/** A previous month-wide dismissal still suppresses all alert types for that month. */
+export function isBnplAlertDismissed(
+  dismissedKeys: ReadonlySet<string>,
+  spaceId: string,
+  month: string,
+  alertType: BnplAlertType,
+): boolean {
+  return (
+    dismissedKeys.has(bnplAlertDismissalKey(spaceId, month)) ||
+    dismissedKeys.has(bnplAlertDismissalKey(spaceId, month, alertType))
+  );
 }
 
 export interface BnplAlertPlan {
