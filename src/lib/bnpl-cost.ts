@@ -26,9 +26,7 @@ export interface BeforeBuyCostResult {
   installments: number[];
 }
 
-export function calculateBeforeBuyCost(
-  input: BeforeBuyCostInput,
-): BeforeBuyCostResult | null {
+export function calculateBeforeBuyCost(input: BeforeBuyCostInput): BeforeBuyCostResult | null {
   if (
     !validMoney(input.price) ||
     input.price <= 0 ||
