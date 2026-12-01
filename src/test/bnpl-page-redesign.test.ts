@@ -45,8 +45,8 @@ describe("BNPL page redesign boundaries", () => {
     expect(calculator).toContain('import { Calculator } from "lucide-react"');
     expect(calculator).toContain("Before you buy");
     expect(page).toContain("<BnplCostCalculator");
-    expect(page).toContain(">New plan</Button>");
-    expect(page).toContain(">Pay</Button>");
+    expect(page).toContain("<Plus /> New plan");
+    expect(page).toContain("Pay");
     expect(page).toContain("scrollToPlatformPayments");
     expect(page).toContain('window.matchMedia("(prefers-reduced-motion: reduce)")');
     expect(page).toContain('heading?.focus({ preventScroll: true })');
@@ -59,7 +59,8 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain("closeButton");
     expect(page).toContain('toasterId: "bnpl-alerts"');
     expect(page).toContain("duration: Infinity");
-    expect(page).toContain("dismissAlertToast(bnplAlertToastId");
+    expect(page).toContain("dismissAlertToast(id)");
+    expect(page).toContain("bnplAlertToastId(spaceId, v.month, type)");
   });
 
   it("keeps the due-soon reminder hidden when the reminder view has no items", () => {
