@@ -54,7 +54,7 @@ export function bnplMonthUnpaidAmount(
   month: string,
   paidAmounts: ReadonlyMap<string, number>,
 ): number {
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) return 0;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return 0;
   let total = 0;
   for (const plan of plans) {
     const bnpl = plan.data.bnpl;
