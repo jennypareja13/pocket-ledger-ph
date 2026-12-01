@@ -247,6 +247,7 @@ describe("loan_id transaction type safety", () => {
 
   it("rejects an ordinary transaction save that carries a loan_id", async () => {
     const { store, space, cash, snap } = await setup();
+    const initialTransactionCount = snap().transactions.length;
     await expect(
       saveTransaction(store, snap(), space, {
         type: "expense",
@@ -259,7 +260,7 @@ describe("loan_id transaction type safety", () => {
     ).rejects.toThrow(
       "Only lending, loan repayment, and BNPL transactions may reference a loan.",
     );
-    expect(snap().transactions).toHaveLength(0);
+    expect(snap().transactions).toHaveLength(initialTransactionCount);
   });
 
   it("also protects direct entry construction from an invalid loan_id", () => {
