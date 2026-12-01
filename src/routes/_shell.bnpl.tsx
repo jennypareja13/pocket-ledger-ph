@@ -16,6 +16,12 @@ import { formatMonth, todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP } from "@/lib/money";
 import { bnplBudgetSaveState } from "@/lib/bnpl-budget-state";
 import { setBnplBudget } from "@/lib/bnpl-actions";
+import {
+  bnplAlertDismissalKey,
+  bnplMonthUnpaidAmount,
+  bnplOverspendingAlerts,
+} from "@/lib/bnpl-alerts";
+import { bnplPaidAmounts } from "@/lib/selectors";
 import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
@@ -48,16 +54,49 @@ function BnplPage() {
   const [budgetBusy, setBudgetBusy] = useState(false);
   const [budgetSaved, setBudgetSaved] = useState(false);
   const [budgetTouched, setBudgetTouched] = useState(false);
+  const [alertDismissed, setAlertDismissed] = useState(false);
   const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
   const today = todayManila();
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
   const budgetState = bnplBudgetSaveState(budgetDraft, savedBudget, budgetBusy);
+  const mainPlans = snap.loans
+    .filter((plan) => plan.space_id === spaceId && plan.data.module === "bnpl" && !!plan.data.bnpl)
+    .map((plan) => ({ data: { bnpl: plan.data.bnpl } }));
+  const paidAmounts = bnplPaidAmounts(
+    snap.transactions.filter((transaction) => transaction.space_id === spaceId),
+  );
+  const monthlyUnpaid = bnplMonthUnpaidAmount(mainPlans, v.month, paidAmounts);
+  const alerts = bnplOverspendingAlerts(savedBudget, monthlyUnpaid);
+  const alertDismissalKey = spaceId ? bnplAlertDismissalKey(spaceId, v.month) : "";
 
   useEffect(() => {
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setBudgetSaved(false);
   }, [space?.id, savedBudget]);
+
+  useEffect(() => {
+    if (!alertDismissalKey) {
+      setAlertDismissed(false);
+      return;
+    }
+    try {
+      setAlertDismissed(window.localStorage.getItem(alertDismissalKey) === "1");
+    } catch {
+      setAlertDismissed(false);
+    }
+  }, [alertDismissalKey]);
+
+  function dismissOverspendingAlert() {
+    if (alertDismissalKey) {
+      try {
+        window.localStorage.setItem(alertDismissalKey, "1");
+      } catch {
+        // Keep the dismissal for this render if browser storage is unavailable.
+      }
+    }
+    setAlertDismissed(true);
+  }
 
   useEffect(() => {
     if (!budgetSaved) return;
@@ -129,6 +168,39 @@ function BnplPage() {
           </Button>
         }
       />
+      {alerts && !alertDismissed && (
+        <Panel className="mb-4 border-warning/40 bg-warning/10">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">
+                {alerts.reaches100Percent
+                  ? "This month's unpaid BNPL installments reach or exceed your budget."
+                  : alerts.reaches80Percent
+                    ? "This month's unpaid BNPL installments have reached 80% of your budget."
+                    : "This month's unpaid BNPL installments are higher than the budget left after setting them aside."}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {formatPHP(alerts.due)} of {formatPHP(alerts.budget)} ({alerts.percent}%).
+              </p>
+              {alerts.exceedsBudgetLeft && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  The remaining budget after these installments is {formatPHP(alerts.budgetLeft)}.
+                </p>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="shrink-0"
+              onClick={dismissOverspendingAlert}
+              aria-label="Dismiss this month's BNPL budget alert"
+            >
+              Dismiss
+            </Button>
+          </div>
+        </Panel>
+      )}
       <Panel title="BNPL monthly budget" className="mb-4">
         <p className="text-sm text-muted-foreground">
           Set one monthly limit shared by all BNPL providers. This budget is separate from category
