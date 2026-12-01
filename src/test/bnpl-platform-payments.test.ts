@@ -127,9 +127,10 @@ describe("BNPL platform month grouping and overdue visibility", () => {
       paidAmount: 500,
       installment: { amount: 500, due_date: "2026-11-30" },
     });
-    expect(
-      view.platformGroups.find((group) => group.month === "2026-11" && group.provider === "Shopee")?.total,
-    ).toBe(1_500);
+    const novemberShopee = view.platformGroups.find(
+      (group) => group.month === "2026-11" && group.provider === "Shopee",
+    );
+    expect(novemberShopee?.total).toBe(1_500);
   });
 
   it("summarizes every unpaid earlier-month item using its remaining amount", () => {
