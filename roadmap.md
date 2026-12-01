@@ -1,11 +1,11 @@
 # PocketVault roadmap and implementation status
 
 Last reconciled: 2026-12-01  
-Verified main baseline for this update: `9c054051c9cc3824f2e9cb2eaf6c719f4d03fb0e`
+Verified main baseline for this update: `bf7c29bcd26602d29d536022ce865161e4edf7d5`
 
-This document distinguishes merged repository code from database operations, manual configuration, and unverified deployment state. The owner's Master Brief remains the authority for product decisions.
+This document distinguishes merged repository code from database operations, owner-only configuration, and deployment state. The owner's Master Brief remains the authority for product decisions.
 
-## Recently completed implementation batches
+## Recently completed implementation
 
 The following changes are merged to `main`:
 
@@ -16,71 +16,98 @@ The following changes are merged to `main`:
 - Reimbursement functionality removal (PR #13).
 - BNPL purchase details in payment history (PR #24).
 - BNPL in-app reminder panels (PR #25).
-- Database grant and public default-privilege hardening migrations (PR #26). Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. The migrations do not alter RLS policies, FORCE RLS, or the `push_record` function; see `docs/security/pr-a-database-hardening.md`.
-- Offline app shell and service worker support (PR #27). **Opt-in only; default OFF.** Registration requires explicit local opt-in. This is not a claim that offline support is enabled for users.
-- Privacy consent gate, privacy notice version `2026-11-v1`, and password reset flow (PR #28). PR #30 updates the notice to version `2026-11-v2`. Required Auth dashboard configuration and real-device verification are separate manual checks and are not confirmed here.
-- Repository hygiene (PR #29): weekly Dependabot updates, pinned Bun 1.4.5, and a non-blocking dependency audit. No packages were upgraded.
-- Small security hardening (PR #30): exact privacy notice v2, chart CSS ID/key/color allowlisting, and redaction of sensitive error text before logging or Lovable telemetry.
+- Database grant and public default-privilege hardening (PR #26). Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, FORCE RLS, `push_record`, or function default privileges. See `docs/security/pr-a-database-hardening.md`.
+- Offline app shell and service worker support (PR #27). Opt-in only; default OFF.
+- Privacy consent gate, privacy notice, and password reset flow (PR #28); privacy notice updated to `2026-11-v2` in PR #30. The route includes an eight-character client-side password minimum; the corresponding Lovable Cloud auth settings remain owner-only and are not confirmed by the repo.
+- Repository hygiene (PR #29): weekly Dependabot updates, Bun pinned to 1.4.5, and a non-blocking dependency audit.
+- Small security hardening (PR #30): privacy notice v2, chart CSS ID/key/color allowlisting, and targeted redaction of sensitive error text before logging or Lovable telemetry.
+- Documentation correction (PR #31).
 - Security headers and SSR error-response hardening (PR #32): response security headers, enforced frame-ancestors compatible with Lovable preview, report-only CSP, and sanitized SSR error responses.
+- Security/dependency audit documentation (PR 7a, #34).
+- Narrow dependency remediation (PR 7b, #35): Seroval upgraded to 1.6.11; unused direct Zod and unused `vite-plugin-pwa` removed; Dependabot switched to the Bun ecosystem.
 
-PRs #29–#32 are merged. PR #33 (local data wipe) was **closed unmerged** at the owner's direction; its feature branch is kept for reference and none of its changes are on `main`.
+PRs #29–#35 are merged, including PR #34 (7a) and PR #35 (7b). PR #33 (local data wipe) was closed unmerged at the owner's direction; its branch is retained for reference and its changes are not on `main`.
 
-## Security completion plan and status
+## Security work status
 
-| Work | Scope | Current status |
+**Security work for this phase is COMPLETE.** This is a statement that the agreed phase work has been completed or explicitly deferred; it is not a claim that PocketVault has no security risks or that owner-only configuration and deployment checks have been performed.
+
+| Work | Final status | Notes |
 |---|---|---|
-| PR 1 | Repository hygiene: Dependabot, non-blocking dependency audit, pinned Bun, status documentation | Merged as PR #29 |
-| PR 2 | Privacy notice v2, chart CSS injection hardening, error-report redaction | Merged as PR #30 |
-| PR 2 docs follow-up | Correct status documentation | Merged as PR #31 |
-| PR 3 | Security response headers, report-only CSP, safe SSR error responses | Merged as PR #32 |
-| PR 4 | Explicit per-user local-data wipe | PR #33 closed unmerged; branch kept |
-| PR 5 | Service-worker exclusions | Deferred indefinitely |
-| PR 6 | Server-side size/row limits and terminal sync rejection | Deferred indefinitely |
-| PR 7a | Security/dependency status documentation | This docs-only PR |
-| PR 7b | Narrow dependency remediation | Separate PR; requires owner approval before merge |
+| PR 1 — repository hygiene | Merged (#29) | Dependabot, Bun pin, non-blocking audit |
+| PR 2 — small hardening | Merged (#30) | Privacy notice v2, chart CSS validation, targeted error redaction |
+| PR 2 documentation follow-up | Merged (#31) | Corrected status documentation |
+| PR 3 — security headers | Merged (#32) | Response headers, report-only CSP, sanitized SSR errors |
+| PR 4 — local data wipe | Closed unmerged (#33) | No local-wipe feature was merged |
+| PR 5 — service-worker exclusions | Deferred indefinitely | Must be addressed before offline support is ever turned on |
+| PR 6 — server-side size/row limits and safe sync rejection | Deferred indefinitely | Server-side limits remain absent |
+| PR 7a — documentation reconciliation | Merged (#34) | Docs-only |
+| PR 7b — dependency remediation | Merged (#35) | Narrow dependency/lockfile changes |
 
-PRs 5 and 6 are deferred indefinitely because PocketVault is used by a small, closed group; assumed: members use their own devices; and new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed). The deferral depends on both the device-use assumption and the planned sign-up restriction. Revisit the deferral if either does not hold. This is a scoped risk decision, not a claim that the deferred controls are unnecessary for a broader or less trusted deployment.
+### PRs 5 and 6 deferral assumptions
 
-No migration is to be applied by this workflow.
+PRs 5 and 6 are deferred indefinitely based on the current small, closed-group use case and these explicitly qualified assumptions:
 
-## Dependency audit triage and remediation plan
+- **Device use:** assumed: members use their own devices.
+- **New sign-ups:** new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed).
 
-The Bun 1.4.5 audit in PR #29 reported 30 findings: 1 critical, 14 high, 14 moderate, and 1 low. The findings were triaged by whether the affected dependency can reach the built browser/server application or is confined to development/build tooling.
+The deferral depends on both the device-use assumption and the planned sign-up restriction. Revisit it if either does not hold, including if members share devices or new sign-ups remain enabled. Reassess before expanding to a broader or less trusted user population.
 
-### Planned PR 7b scope
+## Dependency audit: final result
 
-1. Upgrade `seroval` from 1.6.8 to 1.6.11, the lowest patched version identified in the audit, using the smallest compatible resolution mechanism. Verify the TanStack router-core and start-client-core dependency paths and run the complete CI suite.
-2. Remove `vite-plugin-pwa` only if repository-wide inspection confirms that it is unused and that `@lovable.dev/vite-tanstack-config` does not require it. This is expected to remove the associated `glob`, `brace-expansion` 5.x, and `minimatch` 10.x audit paths; the final audit must confirm the actual result.
-3. Investigate Zod from first-party source and config files using a temporary recursive grep in CI. Remove the direct Zod dependency only if there are no first-party usages and TypeScript, tests, and production build pass without it. Confirm `@hookform/resolvers` treats Zod as an optional peer. Resolve transitive Zod 4.x to 4.6.6 only if a compatible resolution works without a major upgrade; otherwise leave it unchanged and document why.
-4. Apply `nanoid` 3.3.18 and `source-map-js` 1.2.2 only if they are included naturally in the smallest lockfile change; do not force unrelated lockfile churn.
-5. Generate `bun.lock` only through a temporary CI step that applies the manifest changes, runs non-frozen `bun install`, and prints the exact lockfile/manifest diff. Remove that temporary step before the final PR head. Do not hand-edit lockfile content or integrity hashes.
-6. Check whether Dependabot supports the `bun` ecosystem and whether it is appropriate for this repository's `bun.lock`. Change the current `npm` ecosystem entry only if support is confirmed.
-7. Report the registry publish date of every exact patched version and flag any version published fewer than 14 days before review.
-8. Re-run the audit and compare the before/after counts. CI must pass on the exact final PR head, including tests, lint, TypeScript, production build, generated route-tree check, production route verification, and offline build check.
+The dependency audit reported **30 findings before PR 7b** and **26 after PR 7b**:
 
-The previous audit classified these findings as runtime-relevant or potentially runtime-relevant: `seroval` (two advisories through TanStack router/runtime paths) and Zod (mixed direct/transitive paths; whether it ships must be verified in the production artifact). The planned removal of unused `vite-plugin-pwa` is intended to clear its associated `glob`, `brace-expansion` 5.x, and `minimatch` 10.x paths if the package is genuinely unused.
+| Audit | Critical | High | Moderate | Low | Total |
+|---|---:|---:|---:|---:|---:|
+| Before PR 7b | 1 | 14 | 14 | 1 | 30 |
+| After PR 7b | 1 | 13 | 11 | 1 | 26 |
 
-The following findings are deferred from PR 7b: `@vitest/mocker`, `eslint`-related `brace-expansion`, `js-yaml`, `launch-editor`, `shell-quote`, legacy `esbuild`, and Vite/dev-server findings. They are confined to test, development-server, or build tooling rather than the built application based on the current dependency paths. Revisit them if a development server is exposed to untrusted networks or if the dependency paths change. This deferral is risk-based and does not mean those packages are vulnerability-free.
+PR 7b made these narrow changes:
 
-No major upgrades and no new packages are permitted in PR 7b. PR 7b must remain open until the owner reviews the full changed files, exact-head CI, production/offline checks, audit delta, and patched-version publish dates, then explicitly writes `approved`.
+- Upgraded `seroval` to 1.6.11. This cleared the only finding classified as runtime-shipped in the reviewed dependency paths.
+- Removed the unused direct `zod` dependency. Transitive Zod was resolved to 4.6.6.
+- Removed the unused `vite-plugin-pwa` dependency and its PWA-only dependency tree.
+- Changed Dependabot from the npm ecosystem to the Bun ecosystem for the repository's `bun.lock`.
+- Did not force unrelated updates to `nanoid` or `source-map-js`; did not add packages or perform major upgrades.
 
-## Current security posture and known gaps
+The remaining **26 findings are in development, test, or build-tool dependency paths** and are deferred for this phase. This includes a critical finding in the tooling dependency path; deferred does not mean vulnerability-free. Revisit these findings if a development server is ever exposed to untrusted networks, or if dependency paths change. Dependabot PRs must never be merged without the owner's explicit approval.
 
-- **Database grants:** PR #26 is merged. Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, FORCE RLS, `push_record`, or function default privileges. Do not describe this as complete database security.
-- **Offline storage:** PR #27 is merged, but the service worker is opt-in and default OFF. Do not enable it by default. If offline support is ever turned on, service-worker exclusions for `/reset-password` and `/privacy-notice` must be addressed first.
-- **Consent and recovery:** PR #28 provides the consent gate and password reset flow. PR #30 changes the notice version to `2026-11-v2`, so accounts with v1 consent must accept the updated notice again. Auth provider settings and real-device flows still need manual verification.
-- **Chart CSS injection:** PR #30 validates chart IDs, custom-property keys, and supported color syntax before generating the style element. Unsupported values are dropped.
-- **Error diagnostics:** PR #30 redacts long digit runs, email-like strings, and URL query values before project-owned server logging and before passing exception messages/stacks to Lovable's injected telemetry hooks. This is targeted redaction, not a guarantee that every possible secret format is removed.
-- **Local data after sign-out:** normal sign-out does not wipe the local ledger. Local data stays on the device after normal sign-out. PR #33 was closed unmerged, so no explicit local wipe feature from that PR is present on `main`.
-- **Server-side abuse limits:** server-side record-size limits and per-owner row limits are not implemented. PR 6 is deferred indefinitely.
-- **Service-worker route exclusions:** exclusions for `/reset-password` and `/privacy-notice` are pending and must be implemented before offline support is ever turned on. Offline support remains default OFF.
-- **Security headers:** PR #32 is merged. Its presence in source does not independently prove the deployed hosting layer is serving every header; verify the published response when deployment QA is performed.
+## Final security posture and known gaps
+
+### Implemented in the repository / verified database work
+
+- Database grants and public default-privilege hardening from PR #26 were applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries. Anon has no access to `ledger_records` or `feedback`; authenticated retains the documented ledger and feedback grants. RLS and policies, `push_record`, and function default privileges were not changed by PR #26.
+- Privacy consent gate and password recovery route are present. The recovery route has an eight-character client-side password minimum.
+- Privacy notice v2 is in the repository. Accounts with prior v1 consent are expected to accept the updated notice again.
+- Chart CSS inputs are validated/allowlisted.
+- Project-owned error logging and telemetry wrappers apply targeted redaction to long digit runs, email-like strings, and URL query values. This is not comprehensive secret detection.
+- Security response headers and sanitized SSR error responses are in the repository. CSP remains report-only except for the enforced frame-ancestors directive.
+- Dependabot is configured for the Bun ecosystem and runs weekly. Dependabot PRs require owner approval before merge.
+
+### Known technical gaps
+
+- **Local data after sign-out:** local ledger data stays on the device after normal sign-out. PR #33 was closed unmerged, so a dedicated local-data wipe feature is not present.
+- **Server-side limits:** server-side record-size limits and per-owner row limits are not implemented. PR 6 remains deferred.
+- **Service-worker exclusions:** exclusions for `/reset-password` and `/privacy-notice` are pending. They must be implemented before offline support is ever turned on.
+- **Offline support:** default OFF. Do not enable it as part of this phase.
+- **Deployment verification:** merged source code does not prove that the published hosting layer is serving the intended headers or the latest app build.
+
+### Owner-only items — not confirmed by the repo
+
+The following require the owner to inspect or change external settings, perform a manual action, or verify a deployment. Repository code cannot establish that these have been completed:
+
+- **Not confirmed by the repo — Lovable Cloud auth settings:** email auto-confirm is OFF; minimum password length is 8; anonymous sign-ins are OFF; and the redirect URL for `/reset-password` is configured correctly.
+- **Not confirmed by the repo — new sign-ups:** after testing, the owner turns off new sign-ups in Lovable Cloud. This is planned, not confirmed.
+- **Not confirmed by the repo — GitHub push protection:** the owner verifies/enables push protection in GitHub settings.
+- **Not confirmed by the repo — publishing from Lovable:** the owner clicks Publish in Lovable and verifies the resulting published site.
+
+**Publishing rule:** the published site does not contain any merged change until the owner clicks **Publish** in Lovable. A GitHub merge alone does not publish or deploy the change.
 
 ## Product roadmap still outstanding
 
 | Area | Status |
 |---|---|
-| Full visual/UI and accessibility QA | Source-level audit exists; full browser, device, keyboard, screen-reader, and accessibility verification remains outstanding |
+| Full visual/UI and accessibility QA | Full browser, device, keyboard, screen-reader, and accessibility verification remains outstanding |
 | Design system, illustrations, backgrounds, dark mode | Partial theme foundation exists; full redesign and cross-page QA remain |
 | Navigation and core page redesign | Not completed |
 | BNPL payments/reminders | Reminder engine, panels, and payment-history item details merged; full end-to-end delivery and device QA remain |
@@ -91,11 +118,9 @@ No major upgrades and no new packages are permitted in PR 7b. PR 7b must remain 
 ## Guardrails
 
 - One task, one backup branch, one feature branch, and one PR at a time. Never commit directly to `main`.
-- PR 7a is docs-only and may be self-merged only after CI passes on the exact PR head SHA.
-- PR 7b contains dependency changes and must not be merged until the owner reviews the full diff and explicitly writes `approved`.
-- Do not apply database migrations. Claude applies reviewed migrations after owner review.
-- Do not publish, deploy, or claim a feature is live based only on a merged PR.
-- No major upgrades and no new packages in PR 7b.
+- Dependabot PRs are never merged without the owner's explicit approval.
+- Do not apply database migrations.
+- Do not claim a change is published based only on a GitHub merge. The owner must click Publish in Lovable.
 - Preserve strict TypeScript, integer-centavo accounting, Asia/Manila date semantics, and managed-space privacy.
-- Do not modify `src/lib/sync-engine.ts`, `src/lib/store.ts`, or `src/lib/remote.ts` as part of PR 7.
-- Report CI only from observed GitHub Actions results for the exact head SHA.
+- Do not modify `src/lib/sync-engine.ts`, `src/lib/store.ts`, or `src/lib/remote.ts` without separate owner instructions.
+- Report CI only from observed GitHub Actions results for the exact PR head SHA.
