@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { VaultLogo } from "@/components/app/vault-logo";
+import { useThemePreference } from "@/components/app/ThemeProvider";
 import { mainSpaces } from "@/lib/selectors";
 import { bnplEnabled } from "@/lib/bnpl-actions";
 import { getNavItems, isActiveNavItem } from "@/lib/navigation";
@@ -343,6 +344,7 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function Layout() {
+  const { theme } = useThemePreference();
   const { snap, openTx } = useApp();
   const { space } = useSpace();
   const loc = useLocation();
@@ -472,7 +474,7 @@ function Layout() {
         </SheetContent>
       </Sheet>
       <TxDialog />
-      <Toaster />
+      <Toaster theme={theme} />
     </div>
   );
 }
