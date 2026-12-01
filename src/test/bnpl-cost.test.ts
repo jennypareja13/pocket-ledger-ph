@@ -35,7 +35,7 @@ describe("calculateBeforeBuyCost", () => {
     });
     expect(result?.totalRepayment).toBe(56_501);
     expect(result?.installments).toEqual(evenSplit(56_501, 3));
-    expect(result?.installments).toEqual([18_833, 18_833, 18_835]);
+    expect(result?.installments).toEqual([18_833, 18_834, 18_834]);
   });
 
   it("supports the four requested terms and rejects invalid amounts", () => {
