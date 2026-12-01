@@ -23,7 +23,7 @@ export function getNavItems({
     { kind: "route", to: "/", label: "Home", icon: "home" },
     { kind: "route", to: "/budgets", label: "Budgets", icon: "budgets" },
     ...(bnplEnabled
-      ? [{ kind: "route" as const, to: "/bnpl" as const, label: "BNPL" as const, icon: "bnpl" as const }]
+      ? [{ kind: "route", to: "/bnpl", label: "BNPL", icon: "bnpl" } as const]
       : []),
     { kind: "route", to: "/analysis", label: "Analysis", icon: "analysis" },
     { kind: "more", label: "More", icon: "more", placement: isDesktop ? "sidebar" : "bottom" },
