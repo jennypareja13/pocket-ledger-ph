@@ -244,6 +244,24 @@ describe("loan_id transaction type safety", () => {
     },
   );
 
+
+  it("rejects an ordinary transaction save that carries a loan_id", async () => {
+    const { store, space, cash, snap } = await setup();
+    await expect(
+      saveTransaction(store, snap(), space, {
+        type: "expense",
+        date: DATE,
+        amount: P(10),
+        account_id: cash,
+        category_id: cat(snap(), space, (name) => name === "Food"),
+        loan_id: "loan-1",
+      }),
+    ).rejects.toThrow(
+      "Only lending, loan repayment, and BNPL transactions may reference a loan.",
+    );
+    expect(snap().transactions).toHaveLength(0);
+  });
+
   it("also protects direct entry construction from an invalid loan_id", () => {
     expect(() =>
       buildEntries({
