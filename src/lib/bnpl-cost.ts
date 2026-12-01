@@ -1,5 +1,6 @@
 import { evenSplit } from "./bnpl-view";
 import { monthOf } from "./bnpl";
+import { isValidDate } from "./dates";
 
 const MAX_CENTAVOS = 10_000_000_000_000;
 const validMoney = (value: number) =>
@@ -33,7 +34,8 @@ export function calculateBeforeBuyCost(
     input.price <= 0 ||
     ![1, 3, 6, 12].includes(input.installments) ||
     (input.feeAmount !== undefined && !validMoney(input.feeAmount)) ||
-    (input.lateFee !== undefined && !validMoney(input.lateFee))
+    (input.lateFee !== undefined && !validMoney(input.lateFee)) ||
+    !["per_installment", "total"].includes(input.feeMode)
   )
     return null;
 
@@ -43,6 +45,8 @@ export function calculateBeforeBuyCost(
   const extraCost = feeTotal + lateFee;
   const totalRepayment = input.price + extraCost;
   if (!validMoney(feeTotal) || !validMoney(extraCost) || !validMoney(totalRepayment)) return null;
+  const extraPercentHundredths = percentHundredths(extraCost, input.price);
+  if (extraPercentHundredths === null) return null;
   const installments = evenSplit(totalRepayment, input.installments);
   if (installments.length !== input.installments) return null;
 
@@ -52,7 +56,7 @@ export function calculateBeforeBuyCost(
     lateFee,
     extraCost,
     totalRepayment,
-    extraPercentHundredths: Math.round((extraCost * 10_000) / input.price),
+    extraPercentHundredths,
     installments,
   };
 }
@@ -64,6 +68,11 @@ export interface BnplCostImpact {
   budgetOver: boolean;
   allowancePercent: number | null;
   allowanceOver: boolean;
+}
+
+function percentHundredths(amount: number, base: number): number | null {
+  const rounded = (BigInt(amount) * 10_000n + BigInt(base) / 2n) / BigInt(base);
+  return rounded <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(rounded) : null;
 }
 
 function percentOf(amount: number, limit: number | undefined): number | null {
@@ -83,6 +92,7 @@ export function calculateBnplCostImpact(input: {
     !validMoney(input.currentMonthDue) ||
     input.installmentAmounts.length !== input.dueDates.length ||
     input.installmentAmounts.some((amount) => !validMoney(amount)) ||
+    input.dueDates.some((date) => !isValidDate(date)) ||
     !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.currentMonth)
   )
     return null;
@@ -148,8 +158,7 @@ export function summarizeBnplPlanCost(input: {
     totalRepayment,
     purchasePrice,
     extraCost,
-    extraPercentHundredths:
-      purchasePrice > 0 ? Math.round((extraCost * 10_000) / purchasePrice) : null,
+    extraPercentHundredths: percentHundredths(extraCost, purchasePrice),
     installments: input.installmentAmounts,
     impact,
   };
