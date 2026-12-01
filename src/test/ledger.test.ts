@@ -305,7 +305,10 @@ describe("legacy loan edit and delete compatibility", () => {
       principal: P(1000),
       date: DATE,
     });
-    await saveTransaction(store, snap(), space, {
+    const lend = snap().transactions.find(
+      (tx) => tx.data.type === "lend" && tx.data.loan_id === loanId,
+    )!;
+    const repayment = await saveTransaction(store, snap(), space, {
       type: "loan_repayment",
       date: DATE,
       amount: P(300),
@@ -315,10 +318,9 @@ describe("legacy loan edit and delete compatibility", () => {
 
     await deleteLoan(store, snap(), loanId);
 
-    expect(snap().loans.find((loan) => loan.id === loanId)?.deleted).toBe(true);
-    expect(
-      snap().transactions.filter((tx) => tx.data.loan_id === loanId && !tx.deleted),
-    ).toHaveLength(0);
+    expect(snap().all.find((record) => record.id === loanId)?.deleted).toBe(true);
+    expect(snap().all.find((record) => record.id === lend.id)?.deleted).toBe(true);
+    expect(snap().all.find((record) => record.id === repayment.id)?.deleted).toBe(true);
     expect(accountBalance(cash, snap().transactions)).toBe(P(5000));
   });
 });
