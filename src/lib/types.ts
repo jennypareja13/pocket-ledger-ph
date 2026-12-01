@@ -34,6 +34,8 @@ export interface SpaceData {
   parent_space_id?: string | undefined;
   modules?: { bnpl?: boolean | undefined } | undefined;
   bnpl_budget?: number | undefined;
+  bnpl_monthly_allowance?: number | undefined;
+  bnpl_max_outstanding?: number | undefined;
 }
 
 export type AccountType = "cash" | "bank" | "ewallet" | "savings" | "other";
