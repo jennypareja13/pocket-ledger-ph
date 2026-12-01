@@ -1,3 +1,4 @@
+import { Calculator } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Field, Select } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
@@ -57,8 +58,13 @@ export function BnplCostCalculator({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Before you buy calculator
+      <Button
+        type="button"
+        variant="outline"
+        className="min-w-0 flex-1 sm:flex-none"
+        onClick={() => setOpen(true)}
+      >
+        <Calculator aria-hidden="true" /> Before you buy
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
