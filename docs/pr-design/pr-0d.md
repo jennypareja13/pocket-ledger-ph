@@ -1,6 +1,0 @@
-# PR 0d design note
-
-- Files to touch: src/routes/_shell.budgets.tsx (remove only the BNPL budget editor), src/routes/_shell.bnpl.tsx (add the editor card and active-plan Edit action), src/components/app/BnplEditDialogs.tsx (reuse existing dialog without adding fields), a pure helper for budget-input save state, and focused tests.
-- Data location: the existing BNPL budget remains space.data.bnpl_budget on the Main Space record. No new settings, fields, record kinds, migrations, or validation changes. Plan details remain in the existing loan.data and linked bnpl_purchase transaction, updated through updatePlanDetails.
-- Edge cases: show the budget editor only when BNPL is enabled in Main Space. Empty, malformed, negative, or unchanged values cannot be saved; successful save shows brief inline confirmation; removal remains available. Editing changes description, provider, purchase date, category and note only. It must preserve installment amounts/schedule, payment transaction rows/history, account movement entries and due-date reminder identities. Cancelled plans are not offered as active-plan edit targets.
-- Accounting/compatibility: no expense or installment is created, removed, or marked paid by editing. Existing data shapes remain unchanged, so backup/restore and CSV export need no schema changes.
