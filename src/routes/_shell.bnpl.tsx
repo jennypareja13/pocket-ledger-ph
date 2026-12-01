@@ -551,7 +551,9 @@ function BnplPage() {
         <Stat
           label="Budget left this month"
           value={savedBudget === undefined ? 0 : savedBudget - v.committed}
-          hint={savedBudget === undefined ? "Set a budget in My limits" : `of ${formatPHP(savedBudget)}`}
+          hint={
+            savedBudget === undefined ? "Set a budget in My limits" : `of ${formatPHP(savedBudget)}`
+          }
         />
         <Stat label="Still owed in total" value={v.outstanding} />
       </div>
