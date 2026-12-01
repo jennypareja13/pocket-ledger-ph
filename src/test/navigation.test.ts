@@ -13,7 +13,8 @@ describe("getNavItems", () => {
   });
 
   it("places BNPL in the center of the five mobile items", () => {
-    expect(getNavItems({ bnplEnabled: true, isDesktop: false }).map((item) => item.label)).toEqual([
+    const items = getNavItems({ bnplEnabled: true, isDesktop: false });
+    expect(items.map((item) => item.label)).toEqual([
       "Home",
       "Budgets",
       "BNPL",
@@ -23,13 +24,15 @@ describe("getNavItems", () => {
   });
 
   it("hides BNPL when tracking is disabled", () => {
-    expect(getNavItems({ bnplEnabled: false, isDesktop: false }).map((item) => item.label)).toEqual([
+    const mobileItems = getNavItems({ bnplEnabled: false, isDesktop: false });
+    const desktopItems = getNavItems({ bnplEnabled: false, isDesktop: true });
+    expect(mobileItems.map((item) => item.label)).toEqual([
       "Home",
       "Budgets",
       "Analysis",
       "More",
     ]);
-    expect(getNavItems({ bnplEnabled: false, isDesktop: true }).map((item) => item.label)).toEqual([
+    expect(desktopItems.map((item) => item.label)).toEqual([
       "Home",
       "Budgets",
       "Analysis",
