@@ -26,18 +26,8 @@ describe("getNavItems", () => {
   it("hides BNPL when tracking is disabled", () => {
     const mobileItems = getNavItems({ bnplEnabled: false, isDesktop: false });
     const desktopItems = getNavItems({ bnplEnabled: false, isDesktop: true });
-    expect(mobileItems.map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "Analysis",
-      "More",
-    ]);
-    expect(desktopItems.map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "Analysis",
-      "More",
-    ]);
+    expect(mobileItems.map((item) => item.label)).toEqual(["Home", "Budgets", "Analysis", "More"]);
+    expect(desktopItems.map((item) => item.label)).toEqual(["Home", "Budgets", "Analysis", "More"]);
   });
 });
 
