@@ -141,7 +141,7 @@ export function BnplCostCalculator({
               <div className="space-y-3 rounded-lg border p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-muted-foreground">Per installment</p>
+                    <p className="text-xs text-muted-foreground">First installment</p>
                     <p className="num font-semibold">{formatPHP(cost.installments[0] ?? 0)}</p>
                   </div>
                   <div>
@@ -161,6 +161,17 @@ export function BnplCostCalculator({
                       {dates.map((date) => formatMonth(date.slice(0, 7))).join(", ")}
                     </p>
                   </div>
+                </div>
+                <div className="space-y-1 border-t pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">Installment breakdown</p>
+                  <ul className="space-y-1 text-sm">
+                    {dates.map((date, index) => (
+                      <li key={date + index} className="flex justify-between gap-2">
+                        <span>{formatMonth(date.slice(0, 7))}</span>
+                        <span className="num">{formatPHP(cost.installments[index] ?? 0)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="space-y-1 border-t pt-3">
                   <p className="text-sm font-medium">This month's BNPL budget</p>
