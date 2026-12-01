@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { bnplLimitInputState, bnplLimitProgress, bnplNewPlanLimitImpact } from "@/lib/bnpl-limits";
+import {
+  bnplBudgetAllowanceProgress,
+  bnplBudgetOverBy,
+  bnplLimitInputState,
+  bnplLimitProgress,
+  bnplNewPlanLimitImpact,
+  SUGGESTED_BNPL_SHARE_OF_ALLOWANCE,
+  suggestedBnplBudget,
+} from "@/lib/bnpl-limits";
 
 describe("bnplLimitProgress", () => {
-  it("calculates allowance and outstanding progress using integer centavos", () => {
+  it("calculates progress using integer centavos", () => {
     expect(bnplLimitProgress(7_500, 10_000)).toEqual({
       amount: 7_500,
       limit: 10_000,
@@ -29,62 +37,81 @@ describe("bnplLimitProgress", () => {
   });
 });
 
+describe("BNPL allowance advice", () => {
+  it("uses one general guideline constant and rounds down to whole pesos", () => {
+    expect(SUGGESTED_BNPL_SHARE_OF_ALLOWANCE).toBe(0.2);
+    expect(suggestedBnplBudget(100_000)).toBe(20_000);
+    expect(suggestedBnplBudget(123_456)).toBe(24_600);
+    expect(suggestedBnplBudget(99)).toBe(0);
+    expect(suggestedBnplBudget(undefined)).toBeNull();
+    expect(suggestedBnplBudget(-1)).toBeNull();
+  });
+
+  it("calculates the amount over the suggestion in centavos", () => {
+    expect(bnplBudgetOverBy(30_000, 20_000)).toBe(10_000);
+    expect(bnplBudgetOverBy(20_000, 20_000)).toBe(0);
+    expect(bnplBudgetOverBy(10_000, 20_000)).toBe(0);
+    expect(bnplBudgetOverBy(undefined, 20_000)).toBeNull();
+  });
+
+  it("calculates the budget as a percentage of the allowance", () => {
+    expect(bnplBudgetAllowanceProgress(20_000, 100_000)).toMatchObject({
+      amount: 20_000,
+      limit: 100_000,
+      percent: 20,
+      over: false,
+      remaining: 80_000,
+    });
+    expect(bnplBudgetAllowanceProgress(20_000, undefined)).toBeNull();
+    expect(bnplBudgetAllowanceProgress(undefined, 100_000)).toBeNull();
+  });
+});
+
 describe("bnplNewPlanLimitImpact", () => {
-  it("calculates both overages for an added plan", () => {
+  it("compares only the proposed month's due against the monthly BNPL budget", () => {
     expect(
       bnplNewPlanLimitImpact({
-        currentOutstanding: 80_000,
-        newPlanTotal: 30_000,
-        maxOutstanding: 100_000,
         currentMonthDue: 40_000,
         newMonthDue: 20_000,
         monthlyBudget: 50_000,
       }),
     ).toEqual({
-      outstandingAfter: 110_000,
-      outstandingOverBy: 10_000,
       monthlyDueAfter: 60_000,
       monthlyBudgetOverBy: 10_000,
       needsConfirmation: true,
     });
   });
 
-  it("does not request confirmation when no configured limit is exceeded", () => {
+  it("does not request confirmation when no configured budget is exceeded", () => {
     expect(
       bnplNewPlanLimitImpact({
-        currentOutstanding: 10_000,
-        newPlanTotal: 5_000,
-        maxOutstanding: undefined,
         currentMonthDue: 2_000,
         newMonthDue: 1_000,
         monthlyBudget: 10_000,
       })?.needsConfirmation,
     ).toBe(false);
-  });
-
-  it("treats a configured zero limit as a real limit", () => {
     expect(
       bnplNewPlanLimitImpact({
-        currentOutstanding: 0,
-        newPlanTotal: 1,
-        maxOutstanding: 0,
+        currentMonthDue: 0,
+        newMonthDue: 100_000,
+        monthlyBudget: undefined,
+      })?.needsConfirmation,
+    ).toBe(false);
+  });
+
+  it("treats a configured zero budget as a real limit", () => {
+    expect(
+      bnplNewPlanLimitImpact({
         currentMonthDue: 0,
         newMonthDue: 1,
         monthlyBudget: 0,
       }),
-    ).toMatchObject({
-      outstandingOverBy: 1,
-      monthlyBudgetOverBy: 1,
-      needsConfirmation: true,
-    });
+    ).toMatchObject({ monthlyBudgetOverBy: 1, needsConfirmation: true });
   });
 
   it("does not confirm for a plan due only in a later month", () => {
     expect(
       bnplNewPlanLimitImpact({
-        currentOutstanding: 0,
-        newPlanTotal: 10_000,
-        maxOutstanding: undefined,
         currentMonthDue: 0,
         newMonthDue: 0,
         monthlyBudget: 5_000,
@@ -92,14 +119,18 @@ describe("bnplNewPlanLimitImpact", () => {
     ).toBe(0);
   });
 
-  it("rejects fractional or negative inputs", () => {
+  it("rejects fractional, negative, or overflowing inputs", () => {
     expect(
       bnplNewPlanLimitImpact({
-        currentOutstanding: 0,
-        newPlanTotal: -1,
-        maxOutstanding: 100,
         currentMonthDue: 0,
-        newMonthDue: 0,
+        newMonthDue: -1,
+        monthlyBudget: 100,
+      }),
+    ).toBeNull();
+    expect(
+      bnplNewPlanLimitImpact({
+        currentMonthDue: Number.MAX_SAFE_INTEGER,
+        newMonthDue: 1,
         monthlyBudget: 100,
       }),
     ).toBeNull();
