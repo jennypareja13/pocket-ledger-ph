@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
+import { useThemePreference } from "@/components/app/ThemeProvider";
 import { Bar, Empty, Field, PageHeader, Panel, Stat } from "@/components/app/bits";
 import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
@@ -66,6 +67,7 @@ export const Route = createFileRoute("/_shell/bnpl")({
 
 function BnplPage() {
   const { store, snap } = useApp();
+  const { theme } = useThemePreference();
   const { spaceId, space } = useSpace();
   const today = todayManila();
   const [creating, setCreating] = useState(false);
@@ -316,6 +318,7 @@ function BnplPage() {
     <>
       <Toaster
         id="bnpl-alerts"
+        theme={theme}
         position="top-center"
         swipeDirections={["left", "right"]}
         closeButton
