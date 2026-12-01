@@ -119,9 +119,7 @@ describe("BNPL platform month grouping and overdue visibility", () => {
   it("handles 1, 3, 6 and 12-month plans, partial payments, fully paid items and cancelled plans", () => {
     const view = bnplView(makeSnapshot(), "main", "2026-11-30");
     expect(
-      view.plans
-        .map((item) => item.plan.data.bnpl?.months)
-        .sort((a, b) => (a ?? 0) - (b ?? 0)),
+      view.plans.map((item) => item.plan.data.bnpl?.months).sort((a, b) => (a ?? 0) - (b ?? 0)),
     ).toEqual([1, 3, 6, 12]);
     expect(view.upcoming.some((item) => item.planId === "cancelled")).toBe(false);
     expect(view.upcoming.some((item) => item.installment.id === "three-2")).toBe(false);
@@ -130,9 +128,7 @@ describe("BNPL platform month grouping and overdue visibility", () => {
       installment: { amount: 500, due_date: "2026-11-30" },
     });
     expect(
-      view.platformGroups.find(
-        (group) => group.month === "2026-11" && group.provider === "Shopee",
-      )?.total,
+      view.platformGroups.find((group) => group.month === "2026-11" && group.provider === "Shopee")?.total,
     ).toBe(1_500);
   });
 
@@ -199,16 +195,12 @@ describe("BNPL platform month grouping and overdue visibility", () => {
     expect(
       grouped
         .get("2026-11")
-        ?.every((group) =>
-          group.items.every((item) => item.installment.due_date === "2026-11-30"),
-        ),
+        ?.every((group) => group.items.every((item) => item.installment.due_date === "2026-11-30")),
     ).toBe(true);
     expect(
       grouped
         .get("2026-12")
-        ?.every((group) =>
-          group.items.every((item) => item.installment.due_date === "2026-12-01"),
-        ),
+        ?.every((group) => group.items.every((item) => item.installment.due_date === "2026-12-01")),
     ).toBe(true);
   });
 });
