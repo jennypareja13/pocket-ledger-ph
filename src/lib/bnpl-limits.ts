@@ -66,13 +66,9 @@ export function bnplNewPlanLimitImpact(input: {
   const outstandingAfter = input.currentOutstanding + input.newPlanTotal;
   const monthlyDueAfter = input.currentMonthDue + input.newMonthDue;
   const outstandingOverBy =
-    input.maxOutstanding === undefined
-      ? 0
-      : Math.max(0, outstandingAfter - input.maxOutstanding);
+    input.maxOutstanding === undefined ? 0 : Math.max(0, outstandingAfter - input.maxOutstanding);
   const monthlyBudgetOverBy =
-    input.monthlyBudget === undefined
-      ? 0
-      : Math.max(0, monthlyDueAfter - input.monthlyBudget);
+    input.monthlyBudget === undefined ? 0 : Math.max(0, monthlyDueAfter - input.monthlyBudget);
   return {
     outstandingAfter,
     outstandingOverBy,
