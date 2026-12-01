@@ -58,7 +58,7 @@ export function BnplCostCalculator({
           budget,
           allowance,
         })
-       : null;
+      : null;
 
   return (
     <>
