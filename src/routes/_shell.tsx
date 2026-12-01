@@ -6,6 +6,7 @@ import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
 import { Field, Select, Spinner } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -471,6 +472,7 @@ function Layout() {
         </SheetContent>
       </Sheet>
       <TxDialog />
+      <Toaster />
     </div>
   );
 }
