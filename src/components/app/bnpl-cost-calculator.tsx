@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { scheduleDates } from "@/lib/bnpl";
 import { calculateBeforeBuyCost, calculateBnplCostImpact, type BnplFeeMode } from "@/lib/bnpl-cost";
-import { formatMonth, todayManila } from "@/lib/dates";
+import { formatMonth, isValidDate, todayManila } from "@/lib/dates";
 import { formatPHP, parseAmount } from "@/lib/money";
 
 const TERMS = [1, 3, 6, 12] as const;
@@ -48,7 +48,7 @@ export function BnplCostCalculator({
   }, [price, installments, feeAmount, feeMode, lateFee]);
 
   const dates = scheduleDates(firstDueDate, installments);
-  const impact = cost
+  const impact = cost && isValidDate(firstDueDate)
     ? calculateBnplCostImpact({
         currentMonthDue,
         installmentAmounts: cost.installments,
@@ -178,7 +178,7 @@ export function BnplCostCalculator({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Enter a valid purchase price and optional fees to see an estimate.
+                Enter a valid purchase price, fees, and first due date to see an estimate.
               </p>
             )}
             <p className="text-xs text-muted-foreground">
