@@ -51,13 +51,13 @@ export function BnplCostCalculator({
   const impact =
     cost && isValidDate(firstDueDate)
       ? calculateBnplCostImpact({
-        currentMonthDue,
-        installmentAmounts: cost.installments,
-        dueDates: dates,
-        currentMonth: today.slice(0, 7),
-        budget,
-        allowance,
-      })
+          currentMonthDue,
+          installmentAmounts: cost.installments,
+          dueDates: dates,
+          currentMonth: today.slice(0, 7),
+          budget,
+          allowance,
+        })
     : null;
 
   return (
@@ -148,8 +148,7 @@ export function BnplCostCalculator({
                   <div>
                     <p className="text-xs text-muted-foreground">Extra cost</p>
                     <p className="num font-semibold">
-                      {formatPHP(cost.extraCost)} (
-                      {(cost.extraPercentHundredths / 100).toFixed(2)}%)
+                      {formatPHP(cost.extraCost)} ({(cost.extraPercentHundredths / 100).toFixed(2)}%)
                     </p>
                   </div>
                   <div>
