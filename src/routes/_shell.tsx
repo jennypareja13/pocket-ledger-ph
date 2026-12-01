@@ -213,7 +213,13 @@ function Gate() {
   return <Layout />;
 }
 
-function SpacePicker({ className, desktop = false }: { className?: string; desktop?: boolean }) {
+function SpacePicker({
+  className,
+  desktop = false,
+}: {
+  className?: string;
+  desktop?: boolean;
+}) {
   const { snap, spaceId, setSpaceId } = useApp();
   const spaces = snap.spaces.filter((s) => !s.data.archived);
   const selectedSpace = spaces.find((s) => s.id === spaceId);
@@ -221,7 +227,12 @@ function SpacePicker({ className, desktop = false }: { className?: string; deskt
   if (spaces.length <= 1) {
     if (!desktop) return null;
     return (
-      <p className={cn(className, "truncate px-3 py-1 text-xs font-medium text-sidebar-foreground/70")}>
+      <p
+        className={cn(
+          className,
+          "truncate px-3 py-1 text-xs font-medium text-sidebar-foreground/70",
+        )}
+      >
         {selectedSpace?.data.name}
       </p>
     );
@@ -262,9 +273,11 @@ function SpacePicker({ className, desktop = false }: { className?: string; deskt
 function NavLinks({
   bnplOn,
   onMoreClick,
+  moreOpen,
 }: {
   bnplOn: boolean;
   onMoreClick: () => void;
+  moreOpen: boolean;
 }) {
   const loc = useLocation();
   return (
@@ -279,6 +292,7 @@ function NavLinks({
               type="button"
               onClick={onMoreClick}
               aria-haspopup="dialog"
+              aria-expanded={moreOpen}
               className={cn(
                 "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 active
@@ -350,16 +364,20 @@ function Layout() {
           <VaultLogo />
         </Link>
         <SpacePicker className="mb-4" desktop />
-        <NavLinks bnplOn={bnplOn} onMoreClick={() => setDesktopMoreOpen(true)} />
+        <NavLinks
+          bnplOn={bnplOn}
+          onMoreClick={() => setDesktopMoreOpen(true)}
+          moreOpen={desktopMoreOpen}
+        />
         <Sheet open={desktopMoreOpen} onOpenChange={setDesktopMoreOpen}>
-            <SheetContent side="left" className="border-sidebar-border bg-sidebar/95">
-              <SheetHeader>
-                <SheetTitle>{APP_NAME}</SheetTitle>
-              </SheetHeader>
-              <div className="px-2 pb-6">
-                <MoreLinks onNavigate={() => setDesktopMoreOpen(false)} />
-              </div>
-            </SheetContent>
+          <SheetContent side="left" className="border-sidebar-border bg-sidebar/95">
+            <SheetHeader>
+              <SheetTitle>{APP_NAME}</SheetTitle>
+            </SheetHeader>
+            <div className="px-2 pb-6">
+              <MoreLinks onNavigate={() => setDesktopMoreOpen(false)} />
+            </div>
+          </SheetContent>
         </Sheet>
         <div className="mt-auto space-y-3">
           <Button className="w-full" onClick={() => openTx()}>
