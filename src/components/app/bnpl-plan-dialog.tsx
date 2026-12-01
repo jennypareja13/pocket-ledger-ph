@@ -299,11 +299,14 @@ export function BnplPlanDialog({
                 <p className="text-sm">
                   Extra cost:{" "}
                   <span className="num font-medium">{formatPHP(planCostSummary.extraCost)}</span>
-                  {" (" + ((planCostSummary.extraPercentHundredths ?? 0) / 100).toFixed(2) + "% of price)"}
+                  {" (" +
+                    ((planCostSummary.extraPercentHundredths ?? 0) / 100).toFixed(2) +
+                    "% of price)"}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">
-                Installments: {planCostSummary.installments
+                Installments:{" "}
+                {planCostSummary.installments
                   .map(
                     (amount, index) =>
                       formatMonth(monthOf(dates[index] ?? "")) + ": " + formatPHP(amount),
