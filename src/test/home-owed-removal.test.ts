@@ -19,4 +19,24 @@ describe("Home legacy Owed to Me UI removal", () => {
     expect(homeSource).not.toContain("transfers or loans");
     expect(homeSource).not.toContain("budgets and money owed to you");
   });
+
+  it("previews up to four active account balances inside the available balance card", () => {
+    expect(homeSource).toContain("const activeAccounts = accounts.filter((a) => !a.data.archived)");
+    expect(homeSource).toContain("activeAccounts.slice(0, 4)");
+    expect(homeSource).toContain("accountBalance(account.id, snap.transactions)");
+    expect(homeSource).toContain("+{activeAccounts.length - 4} more");
+  });
+
+  it("keeps account management available in personal and managed spaces", () => {
+    expect(homeSource).toContain('to="/accounts"');
+    expect(homeSource).toContain("Manage accounts");
+    expect(homeSource).toContain("Add an account");
+    expect(homeSource).not.toContain("!isManaged &&");
+  });
+
+  it("keeps managed funds separate and makes net cash flow span the mobile row", () => {
+    expect(homeSource).toContain('title="Managed funds - held for others"');
+    expect(homeSource).toContain("col-span-2 lg:col-span-1");
+    expect(homeSource).toContain('title="Recent transactions"');
+  });
 });
