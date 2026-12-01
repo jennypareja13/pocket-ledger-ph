@@ -77,14 +77,15 @@ export function BnplPlanDialog({
     parsedPurchasePrice === null
       ? null
       : summarizeBnplPlanCost({
-    purchasePrice: parsedPurchasePrice,
-    installmentAmounts: parsed.map((amount) => amount ?? -1),
-    dueDates: dates,
-    currentMonthDue: currentView?.committed ?? 0,
-    currentMonth: currentView?.month ?? today.slice(0, 7),
-    budget: limit,
-    allowance: space?.data.bnpl_monthly_allowance,
-  });
+          purchasePrice: parsedPurchasePrice,
+          installmentAmounts: parsed.map((amount) => amount ?? -1),
+          dueDates: dates,
+          currentMonthDue: currentView?.committed ?? 0,
+          currentMonth: currentView?.month ?? today.slice(0, 7),
+          budget: limit,
+          allowance: space?.data.bnpl_monthly_allowance,
+        });
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!store || !space) return;
@@ -286,20 +287,30 @@ export function BnplPlanDialog({
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
           {planCostSummary && (
-            <div className="space-y-2 rounded-lg border bg-muted/20 p-3" aria-live="polite">
+            <div
+              className="space-y-2 rounded-lg border bg-muted/20 p-3"
+              aria-live="polite"
+            >
               <p className="text-sm font-medium">Estimated total cost</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <p className="text-sm">
-                  Total repayment: <span className="num font-medium">{formatPHP(planCostSummary.totalRepayment)}</span>
+                  Total repayment: <span className="num font-medium">
+                    {formatPHP(planCostSummary.totalRepayment)}
+                  </span>
                 </p>
                 <p className="text-sm">
-                  Extra cost: <span className="num font-medium">{formatPHP(planCostSummary.extraCost)}</span>
+                  Extra cost: <span className="num font-medium">
+                    {formatPHP(planCostSummary.extraCost)}
+                  </span>
                   {" (" + ((planCostSummary.extraPercentHundredths ?? 0) / 100).toFixed(2) + "% of price)"}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">
                 Installments: {planCostSummary.installments
-                  .map((amount, index) => formatMonth(monthOf(dates[index] ?? "")) + ": " + formatPHP(amount))
+                  .map(
+                    (amount, index) =>
+                      formatMonth(monthOf(dates[index] ?? "")) + ": " + formatPHP(amount),
+                  )
                   .join(" · ")}
               </p>
               <p className="text-xs text-muted-foreground">
