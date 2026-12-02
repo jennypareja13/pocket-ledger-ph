@@ -348,13 +348,18 @@ function BnplPage() {
               budget={savedBudget}
               allowance={savedAllowance}
             />
-            <Button className="min-w-0 flex-1 sm:flex-none" onClick={() => setCreating(true)}>
+            <Button
+              size="sm"
+              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
+              onClick={() => setCreating(true)}
+            >
               <Plus /> New plan
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="min-w-0 flex-1 sm:flex-none"
+              size="sm"
+              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
               onClick={scrollToPlatformPayments}
             >
               Pay
