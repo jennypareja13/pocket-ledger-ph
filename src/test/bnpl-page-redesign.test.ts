@@ -117,4 +117,15 @@ describe("BNPL page redesign boundaries", () => {
     expect(shell).toContain("mobileOffset={{ top: 88");
   });
 
+  it("keeps limit save messaging, budget display, due-date labels, and draft guards accurate", () => {
+    expect(page).toContain("clearedSavedLimit");
+    expect(page).toContain('toast.success(clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.");');
+    expect(page).toContain("Math.max(0, savedBudget - v.committed)");
+    expect(page).toContain("Over budget by");
+    expect(page).toContain("formatDate(item.installment.due_date)");
+    expect(page).toContain('item.installment.due_date < today');
+    expect(page).toContain('if (!spaceChanged && limitsMode === "edit" && limitsTouched) return;');
+    expect(calculator).toContain("aria-pressed={installments === term}");
+  });
+
 });
