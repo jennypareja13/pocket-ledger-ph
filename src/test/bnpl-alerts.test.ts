@@ -52,18 +52,13 @@ describe("bnplAlertDismissalKey", () => {
     expect(bnplAlertDismissalKey("space/2", "2026-11", "80-percent")).not.toBe(eighty);
   });
 
-  it.each(["80-percent", "100-percent"] as const)(
-    "honors a dismissal of the %s tier",
-    (type) => {
-      const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", type)]);
-      expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", type)).toBe(true);
-    },
-  );
+  it.each(["80-percent", "100-percent"] as const)("honors a dismissal of the %s tier", (type) => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", type)]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", type)).toBe(true);
+  });
 
   it("does not carry a typed dismissal into the next month or another space", () => {
-    const dismissed = new Set([
-      bnplAlertDismissalKey("space/1", "2026-11", "100-percent"),
-    ]);
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", "100-percent")]);
     expect(isBnplAlertDismissed(dismissed, "space/1", "2026-12", "100-percent")).toBe(false);
     expect(isBnplAlertDismissed(dismissed, "space/2", "2026-11", "100-percent")).toBe(false);
   });
