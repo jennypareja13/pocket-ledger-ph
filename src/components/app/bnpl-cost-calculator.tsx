@@ -91,6 +91,7 @@ export function BnplCostCalculator({
                     type="button"
                     size="sm"
                     variant={installments === term ? "default" : "outline"}
+                    aria-pressed={installments === term}
                     onClick={() => setInstallments(term)}
                   >
                     {term} {term === 1 ? "month" : "months"}
@@ -161,6 +162,13 @@ export function BnplCostCalculator({
                     </p>
                   </div>
                 </div>
+                {cost.lateFee > 0 && (
+                  <p className="border-t pt-3 text-sm text-muted-foreground">
+                    If you pay one installment late: about{" "}
+                    <strong>{formatPHP(cost.lateFee)}</strong> more (total{" "}
+                    {formatPHP(cost.totalRepayment + cost.lateFee)})
+                  </p>
+                )}
                 <div className="space-y-1 border-t pt-3">
                   <p className="text-xs font-medium text-muted-foreground">Installment breakdown</p>
                   <ul className="space-y-1 text-sm">
