@@ -34,11 +34,7 @@ describe("BnplAlertToasts dismissal lifecycle", () => {
       options?.onDismiss?.({} as never);
     });
 
-    expect(
-      window.localStorage.getItem(
-        bnplAlertDismissalKey("main", "2026-11", "80-percent"),
-      ),
-    ).toBe("1");
+    expect(window.localStorage.getItem(bnplAlertDismissalKey("main", "2026-11", "80-percent"))).toBe("1");
   });
 
   it("does not store a dismissal when the component unmounts and programmatically dismisses its toast", async () => {
@@ -53,11 +49,7 @@ describe("BnplAlertToasts dismissal lifecycle", () => {
     await act(async () => {
       options?.onDismiss?.({} as never);
     });
-    expect(
-      window.localStorage.getItem(
-        bnplAlertDismissalKey("main", "2026-11", "80-percent"),
-      ),
-    ).toBeNull();
+    expect(window.localStorage.getItem(bnplAlertDismissalKey("main", "2026-11", "80-percent"))).toBeNull();
   });
 
   it("shows only the 100% tier at 110%, and does not fall back after that tier is dismissed", async () => {
@@ -70,11 +62,7 @@ describe("BnplAlertToasts dismissal lifecycle", () => {
       options?.onDismiss?.({} as never);
     });
     await waitFor(() => {
-      expect(
-        window.localStorage.getItem(
-          bnplAlertDismissalKey("main", "2026-11", "100-percent"),
-        ),
-      ).toBe("1");
+      expect(window.localStorage.getItem(bnplAlertDismissalKey("main", "2026-11", "100-percent"))).toBe("1");
     });
     expect(toast.warning).toHaveBeenCalledTimes(1);
   });
