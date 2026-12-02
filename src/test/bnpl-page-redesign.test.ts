@@ -68,9 +68,8 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain('position="top-center"');
     expect(page).toContain('swipeDirections={["left", "right"]}');
     expect(page).toContain("closeButton");
-    expect(page).toContain('toasterId: "bnpl-alerts"');
-    expect(page).toContain("duration: Infinity");
     expect(alertToasts).toContain('toasterId: "bnpl-alerts"');
+    expect(alertToasts).toContain("duration: Infinity");
     expect(alertToasts).toContain("activeToastIds.current.delete(id)");
     expect(alertToasts).toContain("onDismiss");
   });
@@ -91,11 +90,12 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain("Review platform payment");
   });
   it("uses v.committed for alerts and renders only the highest applicable tier", () => {
-    expect(page).toContain("bnplOverspendingAlerts(savedBudget, v.committed)");
+    expect(page).toContain("due={v.committed}");
+    expect(alertToasts).toContain("bnplOverspendingAlerts(budget, due)");
     expect(page).not.toContain("bnplMonthUnpaidAmount");
     expect(page).not.toContain("budget-left");
-    expect(page).toContain('alerts.reaches100Percent');
-    expect(page).toContain('alerts.reaches80Percent');
+    expect(alertToasts).toContain('alerts?.reaches100Percent');
+    expect(alertToasts).toContain('alerts?.reaches80Percent');
   });
 
   it("prevents backslash-escaped quotes in JSX text across every TSX file under src", () => {
