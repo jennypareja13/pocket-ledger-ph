@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { useThemePreference } from "@/components/app/ThemeProvider";
@@ -644,7 +644,7 @@ function BnplPage() {
                 disabled={!canGoPrevious}
                 onClick={() => setSelectedMonth(previousMonth)}
               >
-                <ChevronLeft aria-hidden="true" />
+                ‹
               </Button>
               <p className="min-w-36 text-center font-semibold">{formatMonth(selectedMonth)}</p>
               <Button
@@ -656,7 +656,7 @@ function BnplPage() {
                 disabled={!canGoNext}
                 onClick={() => setSelectedMonth(nextMonth)}
               >
-                <ChevronRight aria-hidden="true" />
+                ›
               </Button>
             </div>
 
@@ -705,11 +705,6 @@ function BnplPage() {
               </div>
             )}
           </div>
-        </Panel>
-      </section>
-              ))}
-            </div>
-          )}
         </Panel>
       </section>
 
