@@ -46,21 +46,24 @@ export function groupPlatformPaymentsByMonth(
   );
 }
 
-/** Earlier-month unpaid installments remain visible even when another month is selected. */
+/** Remaining installments are overdue only when their stored civil due date is before today (Manila). */
 export function overduePlatformPaymentSummary(
   groups: readonly PlatformDueGroup[],
-  selectedMonth: string,
+  today: string,
 ): OverduePlatformPaymentSummary | null {
-  if (!isMonth(selectedMonth)) return null;
-  const earlier = groups.filter((group) => isMonth(group.month) && group.month < selectedMonth);
-  const count = earlier.reduce((sum, group) => sum + group.items.length, 0);
-  if (count === 0) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return null;
+  const overdueItems = groups.flatMap((group) =>
+    group.items
+      .filter((item) => item.installment.due_date < today)
+      .map((item) => ({ month: item.installment.due_date.slice(0, 7), amount: item.installment.amount })),
+  );
+  if (overdueItems.length === 0) return null;
   return {
-    count,
-    total: earlier.reduce((sum, group) => sum + group.total, 0),
-    earliestMonth: earlier.reduce(
-      (earliest, group) => (group.month < earliest ? group.month : earliest),
-      earlier[0]?.month ?? selectedMonth,
+    count: overdueItems.length,
+    total: overdueItems.reduce((sum, item) => sum + item.amount, 0),
+    earliestMonth: overdueItems.reduce(
+      (earliest, item) => (item.month < earliest ? item.month : earliest),
+      overdueItems[0]?.month ?? today.slice(0, 7),
     ),
   };
 }
