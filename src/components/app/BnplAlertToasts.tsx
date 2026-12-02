@@ -61,7 +61,8 @@ export function BnplAlertToasts({
       : alerts?.reaches80Percent
         ? "80-percent"
         : null;
-    const dismissed = selectedType !== null && isBnplAlertDismissed(dismissedKeys, spaceId, month, selectedType);
+    const dismissed =
+      selectedType !== null && isBnplAlertDismissed(dismissedKeys, spaceId, month, selectedType);
     const selectedId = selectedType ? bnplAlertToastId(spaceId, month, selectedType) : null;
 
     for (const id of [...activeToastIds.current]) {
