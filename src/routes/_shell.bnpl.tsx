@@ -618,6 +618,3 @@ export function BnplPage() {
   );
 }
 
-function bnplAlertToastId(spaceId: string, month: string, type: BnplAlertType): string {
-  return `bnpl-alert:${encodeURIComponent(spaceId)}:${month}:${type}`;
-}
