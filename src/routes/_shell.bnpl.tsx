@@ -617,4 +617,3 @@ export function BnplPage() {
     </>
   );
 }
-
