@@ -110,7 +110,7 @@ describe("BNPL page redesign boundaries", () => {
   it("mounts exactly one shared default toaster above mobile controls", () => {
     const mounts = collectTsxFiles(resolve(process.cwd(), "src")).flatMap((path) => {
       const source = readFileSync(path, "utf8");
-      return [...source.matchAll(/<Toaster\\b[^>]*>/g)].map((match) => ({
+      return [...source.matchAll(/<Toaster\b[^>]*>/g)].map((match) => ({
         path,
         tag: match[0],
       }));
