@@ -9,6 +9,8 @@ import {
 import { bnplView } from "@/lib/bnpl-view";
 import type { Snapshot } from "@/lib/store";
 import type { Loan } from "@/lib/types";
+import type { PlatformDueGroup } from "@/lib/bnpl-view";
+import { bnplOverspendingAlerts } from "@/lib/bnpl-alerts";
 
 const dueDates = [
   "2026-11-30",
@@ -133,22 +135,48 @@ describe("BNPL platform month grouping and overdue visibility", () => {
     expect(novemberShopee?.total).toBe(1_500);
   });
 
-  it("summarizes every unpaid earlier-month item using its remaining amount", () => {
+  it("counts only remaining installments with due dates strictly before today", () => {
     const groups = groupPlatformPaymentsByMonth(
       bnplView(makeSnapshot(), "main", "2026-11-30").platformGroups,
     );
     const flat = [...groups.values()].flat();
-    expect(overduePlatformPaymentSummary(flat, "2026-12")).toEqual({
+    expect(overduePlatformPaymentSummary(flat, "2026-11-30")).toBeNull();
+    expect(overduePlatformPaymentSummary(flat, "2026-12-01")).toEqual({
       count: 4,
       total: 8_500,
       earliestMonth: "2026-11",
     });
-    expect(overduePlatformPaymentSummary(flat, "2027-01")).toEqual({
-      count: 6,
-      total: 15_500,
-      earliestMonth: "2026-11",
+  });
+
+  it("includes overdue items from earlier months and earlier days this month, but not today or future dates", () => {
+    const group = {
+      id: "mixed",
+      provider: "Shopee",
+      month: "2026-10",
+      total: 10_000,
+      items: [
+        { installment: { id: "oct", due_date: "2026-10-31", amount: 1_000 } },
+        { installment: { id: "nov-past", due_date: "2026-11-14", amount: 2_000 } },
+        { installment: { id: "today", due_date: "2026-11-15", amount: 3_000 } },
+        { installment: { id: "future-month", due_date: "2026-12-01", amount: 4_000 } },
+      ],
+    } as unknown as PlatformDueGroup;
+    expect(overduePlatformPaymentSummary([group], "2026-11-15")).toEqual({
+      count: 2,
+      total: 3_000,
+      earliestMonth: "2026-10",
     });
-    expect(overduePlatformPaymentSummary(flat, "2026-11")).toBeNull();
+    expect(overduePlatformPaymentSummary([group], "2026-12-01")).toEqual({
+      count: 3,
+      total: 6_000,
+      earliestMonth: "2026-10",
+    });
+  });
+
+  it("uses v.committed as the same single source of current-month unpaid amounts for alerts", () => {
+    const view = bnplView(makeSnapshot(), "main", "2026-11-30");
+    expect(bnplOverspendingAlerts(100_000, view.committed)?.due).toBe(view.committed);
+    expect(view.committed).toBe(4_500);
   });
 
   it("finds the earliest month with remaining installments and returns null when empty", () => {
