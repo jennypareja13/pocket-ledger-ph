@@ -61,7 +61,8 @@ export function BnplCostCalculator({
       <Button
         type="button"
         variant="outline"
-        className="min-w-0 flex-1 sm:flex-none"
+        size="sm"
+        className="min-w-0 flex-1 gap-1 px-1 text-xs sm:flex-none"
         onClick={() => setOpen(true)}
       >
         <Calculator aria-hidden="true" /> Before you buy
