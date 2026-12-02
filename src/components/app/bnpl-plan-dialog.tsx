@@ -311,7 +311,7 @@ export function BnplPlanDialog({
                   .join(" · ")}
               </p>
               <p className="text-xs text-muted-foreground">
-                This month\'s due after this plan: {formatPHP(planCostSummary.impact.dueAfter)}
+                This month's due after this plan: {formatPHP(planCostSummary.impact.dueAfter)}
                 {planCostSummary.impact.budgetPercent === null
                   ? " · BNPL budget not set"
                   : " · " + planCostSummary.impact.budgetPercent + "% of BNPL budget"}
