@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
@@ -9,6 +9,14 @@ const limits = read("src/lib/bnpl-limits.ts");
 const alerts = read("src/lib/bnpl-alerts.ts");
 const calculator = read("src/components/app/bnpl-cost-calculator.tsx");
 const reminder = read("src/components/app/BnplReminderPanel.tsx");
+
+function collectTsxFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return collectTsxFiles(path);
+    return entry.isFile() && entry.name.endsWith(".tsx") ? [path] : [];
+  });
+}
 
 describe("BNPL page redesign boundaries", () => {
   it("keeps the required page order and puts Active plans before Platform payments", () => {
@@ -71,10 +79,30 @@ describe("BNPL page redesign boundaries", () => {
   it("keeps the overdue notice, month navigation, empty month copy and existing payment review action", () => {
     expect(page).toContain("Overdue from earlier months");
     expect(page).toContain("overduePlatformPaymentSummary");
-    expect(page).toContain("earliestUnpaidPlatformMonth");
+    expect(page).toContain("setSelectedMonth(overdue.earliestMonth)");
+    expect(page).toContain("overduePlatformPaymentSummary(v.platformGroups, today)");
     expect(page).toContain('aria-label="Previous month"');
     expect(page).toContain('aria-label="Next month"');
     expect(page).toContain("Nothing due in {formatMonth(selectedMonth)}.");
     expect(page).toContain("Review platform payment");
   });
+  it("uses v.committed for alerts and renders only the highest applicable tier", () => {
+    expect(page).toContain("bnplOverspendingAlerts(savedBudget, v.committed)");
+    expect(page).not.toContain("bnplMonthUnpaidAmount");
+    expect(page).not.toContain("budget-left");
+    expect(page).toContain('alerts.reaches100Percent');
+    expect(page).toContain('alerts.reaches80Percent');
+  });
+
+  it("prevents backslash-escaped quotes in JSX text across every TSX file under src", () => {
+    const violations = collectTsxFiles(resolve(process.cwd(), "src")).flatMap((path) => {
+      const source = readFileSync(path, "utf8");
+      return [...source.matchAll(/>([^<{]*?)\\(["'])/gs)].map((match) => ({
+        path,
+        text: match[0],
+      }));
+    });
+    expect(violations).toEqual([]);
+  });
+
 });
