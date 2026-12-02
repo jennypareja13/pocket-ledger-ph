@@ -474,7 +474,12 @@ function Layout() {
         </SheetContent>
       </Sheet>
       <TxDialog />
-      <Toaster theme={theme} />
+      <Toaster
+        theme={theme}
+        position="top-right"
+        offset={{ top: 80, right: 24, bottom: 24, left: 24 }}
+        mobileOffset={{ top: 88, right: 16, bottom: 16, left: 16 }}
+      />
     </div>
   );
 }
