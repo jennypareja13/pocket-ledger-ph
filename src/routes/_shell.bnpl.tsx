@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
@@ -9,6 +9,7 @@ import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog
 import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
 import { BnplCostCalculator } from "@/components/app/bnpl-cost-calculator";
 import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
+import { BnplAlertToasts } from "@/components/app/BnplAlertToasts";
 import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,12 +19,6 @@ import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
 import { formatDate, formatMonth, todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP } from "@/lib/money";
 import { setBnplLimits } from "@/lib/bnpl-actions";
-import {
-  bnplAlertDismissalKey,
-  bnplOverspendingAlerts,
-  isBnplAlertDismissed,
-  type BnplAlertType,
-} from "@/lib/bnpl-alerts";
 import {
   bnplBudgetAllowanceProgress,
   bnplBudgetOverBy,
@@ -39,8 +34,6 @@ import {
 } from "@/lib/bnpl-platform-payments";
 import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
-
-const BNPL_ALERT_TYPES: readonly BnplAlertType[] = ["80-percent", "100-percent"];
 
 export const Route = createFileRoute("/_shell/bnpl")({
   head: () => ({
@@ -76,9 +69,6 @@ function BnplPage() {
   const [limitsTouched, setLimitsTouched] = useState(false);
   const [limitsMode, setLimitsMode] = useState<"edit" | "preview">("edit");
   const [adviceOpen, setAdviceOpen] = useState(false);
-  const [dismissedAlertKeys, setDismissedAlertKeys] = useState<Set<string>>(() => new Set());
-  const [dismissalsLoaded, setDismissalsLoaded] = useState(false);
-  const activeAlertToastIds = useRef(new Set<string>());
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
@@ -92,33 +82,6 @@ function BnplPage() {
     budgetState.amount !== null && suggestedMaximum !== null
       ? bnplBudgetOverBy(budgetState.amount, suggestedMaximum)
       : null;
-  const alerts = useMemo(
-    () => bnplOverspendingAlerts(savedBudget, v.committed),
-    [savedBudget, v.committed],
-  );
-  const alertCandidates = useMemo(() => {
-    if (!v.enabled || !spaceId || !dismissalsLoaded || !alerts) return [];
-    const selectedType: BnplAlertType | null = alerts.reaches100Percent
-      ? "100-percent"
-      : alerts.reaches80Percent
-        ? "80-percent"
-        : null;
-    if (
-      !selectedType ||
-      isBnplAlertDismissed(dismissedAlertKeys, spaceId, v.month, selectedType)
-    )
-      return [];
-    return [
-      {
-        type: selectedType,
-        title:
-          selectedType === "100-percent"
-            ? "This month's unpaid BNPL installments reach or exceed your budget."
-            : "This month's unpaid BNPL installments have reached 80% of your budget.",
-        description: `${formatPHP(alerts.due)} of ${formatPHP(alerts.budget)} (${alerts.percent}%).`,
-      },
-    ];
-  }, [alerts, dismissedAlertKeys, dismissalsLoaded, spaceId, v.enabled, v.month]);
   const groupedByMonth = useMemo(
     () => groupPlatformPaymentsByMonth(v.platformGroups),
     [v.platformGroups],
@@ -145,72 +108,6 @@ function BnplPage() {
   useEffect(() => {
     setSelectedMonth(today.slice(0, 7));
   }, [today]);
-
-  useEffect(() => {
-    setDismissalsLoaded(false);
-    const keys = new Set<string>();
-    if (spaceId) {
-      try {
-        const legacyKey = bnplAlertDismissalKey(spaceId, v.month);
-        if (window.localStorage.getItem(legacyKey) === "1") keys.add(legacyKey);
-        for (const type of BNPL_ALERT_TYPES) {
-          const key = bnplAlertDismissalKey(spaceId, v.month, type);
-          if (window.localStorage.getItem(key) === "1") keys.add(key);
-        }
-      } catch {
-        // Alerts remain dismissible for this page view if storage is unavailable.
-      }
-    }
-    setDismissedAlertKeys(keys);
-    setDismissalsLoaded(true);
-  }, [spaceId, v.month]);
-
-  const dismissAlertToast = useCallback((id: string) => {
-    activeAlertToastIds.current.delete(id);
-    toast.dismiss(id);
-  }, []);
-
-  useEffect(() => {
-    if (!spaceId) return;
-    for (const type of BNPL_ALERT_TYPES) {
-      const id = bnplAlertToastId(spaceId, v.month, type);
-      const candidate = v.enabled ? alertCandidates.find((item) => item.type === type) : undefined;
-      if (!candidate) {
-        if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
-        continue;
-      }
-      const dismissalKey = bnplAlertDismissalKey(spaceId, v.month, type);
-      activeAlertToastIds.current.add(id);
-      toast.warning(candidate.title, {
-        id,
-        toasterId: "bnpl-alerts",
-        position: "top-center",
-        description: candidate.description,
-        duration: Infinity,
-        closeButton: true,
-        onDismiss: () => {
-          if (!activeAlertToastIds.current.delete(id)) return;
-          try {
-            window.localStorage.setItem(dismissalKey, "1");
-          } catch {
-            // The alert still stays dismissed for this page view.
-          }
-          setDismissedAlertKeys((current) => new Set(current).add(dismissalKey));
-        },
-      });
-    }
-  }, [alertCandidates, dismissAlertToast, spaceId, v.enabled, v.month]);
-
-  useEffect(
-    () => () => {
-      if (!spaceId) return;
-      for (const type of BNPL_ALERT_TYPES) {
-        const id = bnplAlertToastId(spaceId, v.month, type);
-        if (activeAlertToastIds.current.has(id)) dismissAlertToast(id);
-      }
-    },
-    [dismissAlertToast, spaceId, v.month],
-  );
 
   async function saveReviewedLimits(budgetOverride?: number) {
     if (!store || !space || !v.enabled || limitsBusy) return;
@@ -278,6 +175,7 @@ function BnplPage() {
   if (!v.enabled)
     return (
       <>
+        <BnplAlertToasts enabled={v.enabled} spaceId={spaceId ?? ""} month={v.month} budget={savedBudget} due={v.committed} />
         <Toaster
           id="bnpl-alerts"
           theme={theme}
@@ -304,6 +202,7 @@ function BnplPage() {
 
   return (
     <>
+      <BnplAlertToasts enabled={v.enabled} spaceId={spaceId ?? ""} month={v.month} budget={savedBudget} due={v.committed} />
       <Toaster
         id="bnpl-alerts"
         theme={theme}
