@@ -70,6 +70,8 @@ export function BnplPage() {
   const [limitsMode, setLimitsMode] = useState<"edit" | "preview">("edit");
   const [adviceOpen, setAdviceOpen] = useState(false);
   const limitsSpaceId = useRef(space?.id);
+  const limitsEditState = useRef({ mode: limitsMode, touched: limitsTouched });
+  limitsEditState.current = { mode: limitsMode, touched: limitsTouched };
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
@@ -98,7 +100,7 @@ export function BnplPage() {
   useEffect(() => {
     const spaceChanged = limitsSpaceId.current !== space?.id;
     limitsSpaceId.current = space?.id;
-    if (!spaceChanged && limitsMode === "edit" && limitsTouched) return;
+    if (!spaceChanged && limitsEditState.current.mode === "edit" && limitsEditState.current.touched) return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
@@ -106,7 +108,7 @@ export function BnplPage() {
     );
     setLimitsTouched(false);
     setAdviceOpen(false);
-  }, [space?.id, savedAllowance, savedBudget, limitsMode, limitsTouched]);
+  }, [space?.id, savedAllowance, savedBudget]);
 
   useEffect(() => {
     setSelectedMonth(today.slice(0, 7));
