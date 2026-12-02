@@ -55,7 +55,7 @@ export const Route = createFileRoute("/_shell/bnpl")({
   component: BnplPage,
 });
 
-export function BnplPage() {
+function BnplPage() {
   const { store, snap } = useApp();
   const { theme } = useThemePreference();
   const { spaceId, space } = useSpace();
