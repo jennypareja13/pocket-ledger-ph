@@ -15,12 +15,11 @@ import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_NAME } from "@/lib/config";
 import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
-import { formatMonth, todayManila } from "@/lib/dates";
+import { formatDate, formatMonth, todayManila } from "@/lib/dates";
 import { centsToInput, formatPHP } from "@/lib/money";
 import { setBnplLimits } from "@/lib/bnpl-actions";
 import {
   bnplAlertDismissalKey,
-  bnplMonthUnpaidAmount,
   bnplOverspendingAlerts,
   isBnplAlertDismissed,
   type BnplAlertType,
@@ -32,9 +31,7 @@ import {
   bnplLimitProgress,
   suggestedBnplBudget,
 } from "@/lib/bnpl-limits";
-import { bnplPaidAmounts } from "@/lib/selectors";
 import {
-  earliestUnpaidPlatformMonth,
   groupPlatformPaymentsByMonth,
   overduePlatformPaymentSummary,
   platformPaymentMonthBounds,
@@ -43,7 +40,7 @@ import {
 import type { Loan } from "@/lib/types";
 import { Card, CoinStack, Vault } from "@/components/app/illustrations";
 
-const BNPL_ALERT_TYPES: readonly BnplAlertType[] = ["80-percent", "100-percent", "budget-left"];
+const BNPL_ALERT_TYPES: readonly BnplAlertType[] = ["80-percent", "100-percent"];
 
 export const Route = createFileRoute("/_shell/bnpl")({
   head: () => ({
@@ -81,7 +78,6 @@ function BnplPage() {
   const [adviceOpen, setAdviceOpen] = useState(false);
   const [dismissedAlertKeys, setDismissedAlertKeys] = useState<Set<string>>(() => new Set());
   const [dismissalsLoaded, setDismissalsLoaded] = useState(false);
-  const programmaticAlertDismissals = useRef(new Set<string>());
   const activeAlertToastIds = useRef(new Set<string>());
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
@@ -96,60 +92,39 @@ function BnplPage() {
     budgetState.amount !== null && suggestedMaximum !== null
       ? bnplBudgetOverBy(budgetState.amount, suggestedMaximum)
       : null;
-  const mainPlans = snap.loans
-    .filter(
-      (plan) =>
-        !plan.deleted &&
-        plan.space_id === spaceId &&
-        plan.data.module === "bnpl" &&
-        !!plan.data.bnpl,
-    )
-    .map((plan) => ({ data: { bnpl: plan.data.bnpl } }));
-  const paidAmounts = bnplPaidAmounts(
-    snap.transactions.filter((transaction) => transaction.space_id === spaceId),
-  );
-  const monthlyUnpaid = bnplMonthUnpaidAmount(mainPlans, v.month, paidAmounts);
   const alerts = useMemo(
-    () => bnplOverspendingAlerts(savedBudget, monthlyUnpaid),
-    [savedBudget, monthlyUnpaid],
+    () => bnplOverspendingAlerts(savedBudget, v.committed),
+    [savedBudget, v.committed],
   );
   const alertCandidates = useMemo(() => {
     if (!v.enabled || !spaceId || !dismissalsLoaded || !alerts) return [];
-    const candidates: { type: BnplAlertType; title: string; description: string }[] = [
+    const selectedType: BnplAlertType | null = alerts.reaches100Percent
+      ? "100-percent"
+      : alerts.reaches80Percent
+        ? "80-percent"
+        : null;
+    if (
+      !selectedType ||
+      isBnplAlertDismissed(dismissedAlertKeys, spaceId, v.month, selectedType)
+    )
+      return [];
+    return [
       {
-        type: "80-percent",
-        title: "This month's unpaid BNPL installments have reached 80% of your budget.",
-        description: `${formatPHP(alerts.due)} of ${formatPHP(alerts.budget)} (${alerts.percent}%).`,
-      },
-      {
-        type: "100-percent",
-        title: "This month's unpaid BNPL installments reach or exceed your budget.",
-        description: `${formatPHP(alerts.due)} of ${formatPHP(alerts.budget)} (${alerts.percent}%).`,
-      },
-      {
-        type: "budget-left",
+        type: selectedType,
         title:
-          "This month's unpaid BNPL installments are higher than the budget left after setting them aside.",
-        description: `The remaining budget after these installments is ${formatPHP(alerts.budgetLeft)}.`,
+          selectedType === "100-percent"
+            ? "This month's unpaid BNPL installments reach or exceed your budget."
+            : "This month's unpaid BNPL installments have reached 80% of your budget.",
+        description: `${formatPHP(alerts.due)} of ${formatPHP(alerts.budget)} (${alerts.percent}%).`,
       },
     ];
-    return candidates.filter(
-      (item) =>
-        (item.type === "80-percent"
-          ? alerts.reaches80Percent
-          : item.type === "100-percent"
-            ? alerts.reaches100Percent
-            : alerts.exceedsBudgetLeft) &&
-        !isBnplAlertDismissed(dismissedAlertKeys, spaceId, v.month, item.type),
-    );
   }, [alerts, dismissedAlertKeys, dismissalsLoaded, spaceId, v.enabled, v.month]);
   const groupedByMonth = useMemo(
     () => groupPlatformPaymentsByMonth(v.platformGroups),
     [v.platformGroups],
   );
   const selectedGroups = groupedByMonth.get(selectedMonth) ?? [];
-  const overdue = overduePlatformPaymentSummary(v.platformGroups, selectedMonth);
-  const earliestUnpaidMonth = earliestUnpaidPlatformMonth(v.platformGroups);
+  const overdue = overduePlatformPaymentSummary(v.platformGroups, today);
   const monthBounds = platformPaymentMonthBounds(v.platformGroups, v.month);
   const previousMonth = shiftPlatformPaymentMonth(selectedMonth, -1, monthBounds);
   const nextMonth = shiftPlatformPaymentMonth(selectedMonth, 1, monthBounds);
@@ -157,6 +132,7 @@ function BnplPage() {
   const canGoNext = nextMonth !== selectedMonth;
 
   useEffect(() => {
+    if (limitsMode === "edit" && limitsTouched) return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
@@ -164,7 +140,7 @@ function BnplPage() {
     );
     setLimitsTouched(false);
     setAdviceOpen(false);
-  }, [space?.id, savedAllowance, savedBudget]);
+  }, [space?.id, savedAllowance, savedBudget, limitsMode, limitsTouched]);
 
   useEffect(() => {
     setSelectedMonth(today.slice(0, 7));
@@ -190,7 +166,7 @@ function BnplPage() {
   }, [spaceId, v.month]);
 
   const dismissAlertToast = useCallback((id: string) => {
-    programmaticAlertDismissals.current.add(id);
+    activeAlertToastIds.current.delete(id);
     toast.dismiss(id);
   }, []);
 
@@ -213,8 +189,7 @@ function BnplPage() {
         duration: Infinity,
         closeButton: true,
         onDismiss: () => {
-          activeAlertToastIds.current.delete(id);
-          if (programmaticAlertDismissals.current.delete(id)) return;
+          if (!activeAlertToastIds.current.delete(id)) return;
           try {
             window.localStorage.setItem(dismissalKey, "1");
           } catch {
@@ -250,11 +225,10 @@ function BnplPage() {
       setAdviceOpen(false);
       setLimitsMode("preview");
       setLimitsTouched(false);
-      toast.success(
-        allowanceState.amount === null || budgetAmount === null
-          ? "My limits saved. Empty fields were cleared."
-          : "My limits saved.",
-      );
+      const clearedSavedLimit =
+        (typeof savedAllowance === "number" && allowanceState.amount === null) ||
+        (typeof savedBudget === "number" && budgetAmount === null);
+      toast.success(clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save your limits.");
     } finally {
@@ -555,9 +529,13 @@ function BnplPage() {
         <Stat label="Unpaid this month" value={v.committed} hint={`${v.dueCount} installment(s)`} />
         <Stat
           label="Budget left this month"
-          value={savedBudget === undefined ? 0 : savedBudget - v.committed}
+          value={savedBudget === undefined ? 0 : Math.max(0, savedBudget - v.committed)}
           hint={
-            savedBudget === undefined ? "Set a budget in My limits" : `of ${formatPHP(savedBudget)}`
+            savedBudget === undefined
+              ? "Set a budget in My limits"
+              : v.committed > savedBudget
+                ? `Over budget by ${formatPHP(v.committed - savedBudget)}`
+                : `of ${formatPHP(savedBudget)}`
           }
         />
         <Stat label="Still owed in total" value={v.outstanding} />
@@ -615,7 +593,7 @@ function BnplPage() {
           }
         >
           <div className="space-y-4">
-            {overdue && earliestUnpaidMonth && (
+            {overdue && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
                 <div className="min-w-0">
                   <p className="font-semibold">Overdue from earlier months</p>
@@ -627,7 +605,7 @@ function BnplPage() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setSelectedMonth(earliestUnpaidMonth)}
+                  onClick={() => setSelectedMonth(overdue.earliestMonth)}
                 >
                   View earliest overdue month
                 </Button>
@@ -686,7 +664,10 @@ function BnplPage() {
                           <div className="min-w-0">
                             <p className="truncate font-medium">{item.label}</p>
                             <p className="text-xs text-muted-foreground">
-                              Due {item.installment.due_date}
+                              <span>Due {formatDate(item.installment.due_date)}</span>
+                              {item.installment.due_date < today && (
+                                <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">Overdue</span>
+                              )}
                             </p>
                           </div>
                           <span className="num shrink-0 font-medium">
