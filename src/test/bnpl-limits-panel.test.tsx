@@ -5,7 +5,6 @@ import { BnplPage } from "@/components/app/BnplPage";
 import { bnplView } from "@/lib/bnpl-view";
 import { setBnplLimits } from "@/lib/bnpl-actions";
 
-
 vi.mock("@/components/app/AppProvider", () => ({
   useApp: vi.fn(),
   useSpace: vi.fn(),
