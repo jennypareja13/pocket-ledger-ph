@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
@@ -69,6 +69,7 @@ function BnplPage() {
   const [limitsTouched, setLimitsTouched] = useState(false);
   const [limitsMode, setLimitsMode] = useState<"edit" | "preview">("edit");
   const [adviceOpen, setAdviceOpen] = useState(false);
+  const limitsSpaceId = useRef(space?.id);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
   const savedBudget = space?.data.bnpl_budget;
@@ -95,7 +96,9 @@ function BnplPage() {
   const canGoNext = nextMonth !== selectedMonth;
 
   useEffect(() => {
-    if (limitsMode === "edit" && limitsTouched) return;
+    const spaceChanged = limitsSpaceId.current !== space?.id;
+    limitsSpaceId.current = space?.id;
+    if (!spaceChanged && limitsMode === "edit" && limitsTouched) return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
@@ -495,7 +498,7 @@ function BnplPage() {
             {overdue && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
                 <div className="min-w-0">
-                  <p className="font-semibold">Overdue from earlier months</p>
+                  <p className="font-semibold">Overdue installments</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {overdue.count} installment(s) · {formatPHP(overdue.total)} remaining
                   </p>
