@@ -100,7 +100,9 @@ export function BnplPage() {
   useEffect(() => {
     const spaceChanged = limitsSpaceId.current !== space?.id;
     limitsSpaceId.current = space?.id;
-    if (!spaceChanged && limitsEditState.current.mode === "edit" && limitsEditState.current.touched) return;
+    const editingWithUnsavedChanges =
+      limitsEditState.current.mode === "edit" && limitsEditState.current.touched;
+    if (!spaceChanged && editingWithUnsavedChanges) return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
