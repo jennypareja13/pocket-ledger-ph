@@ -84,9 +84,7 @@ describe("My limits UI", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save my limits" }));
 
-    expect(
-      await screen.findByText(/Your suggested maximum is/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Your suggested maximum is/)).toBeInTheDocument();
     const useSuggested = screen.getByRole("button", { name: /Use/ });
     expect(useSuggested).toHaveTextContent("₱20.00");
     fireEvent.click(useSuggested);
