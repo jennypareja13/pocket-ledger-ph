@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
-const page = read("src/routes/_shell.bnpl.tsx");
+const page = read("src/components/app/BnplPage.tsx");
 const planDialog = read("src/components/app/bnpl-plan-dialog.tsx");
 const limits = read("src/lib/bnpl-limits.ts");
 const alerts = read("src/lib/bnpl-alerts.ts");
