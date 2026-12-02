@@ -1,0 +1,598 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { useApp, useSpace } from "@/components/app/AppProvider";
+import { useThemePreference } from "@/components/app/ThemeProvider";
+import { Bar, Empty, Field, PageHeader, Panel, Stat } from "@/components/app/bits";
+import { BnplPlatformPayDialog } from "@/components/app/bnpl-platform-pay-dialog";
+import { BnplPlanDialog } from "@/components/app/bnpl-plan-dialog";
+import { BnplCostCalculator } from "@/components/app/bnpl-cost-calculator";
+import { BnplReminderPanel } from "@/components/app/BnplReminderPanel";
+import { BnplAlertToasts } from "@/components/app/BnplAlertToasts";
+import { BnplPlanEditDialog } from "@/components/app/BnplEditDialogs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Toaster } from "@/components/ui/sonner";
+import { bnplView, type PlatformDueGroup } from "@/lib/bnpl-view";
+import { formatDate, formatMonth, todayManila } from "@/lib/dates";
+import { centsToInput, formatPHP } from "@/lib/money";
+import { setBnplLimits } from "@/lib/bnpl-actions";
+import {
+  bnplBudgetAllowanceProgress,
+  bnplBudgetOverBy,
+  bnplLimitInputState,
+  bnplLimitProgress,
+  suggestedBnplBudget,
+} from "@/lib/bnpl-limits";
+import {
+  groupPlatformPaymentsByMonth,
+  overduePlatformPaymentSummary,
+  platformPaymentMonthBounds,
+  shiftPlatformPaymentMonth,
+} from "@/lib/bnpl-platform-payments";
+import type { Loan } from "@/lib/types";
+import { Card, CoinStack, Vault } from "@/components/app/illustrations";
+
+export function BnplPage() {
+  const { store, snap } = useApp();
+  const { theme } = useThemePreference();
+  const { spaceId, space } = useSpace();
+  const today = todayManila();
+  const [creating, setCreating] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<Loan | null>(null);
+  const [paying, setPaying] = useState<PlatformDueGroup | null>(null);
+  const [allowanceDraft, setAllowanceDraft] = useState("");
+  const [budgetDraft, setBudgetDraft] = useState("");
+  const [limitsBusy, setLimitsBusy] = useState(false);
+  const [limitsTouched, setLimitsTouched] = useState(false);
+  const [limitsMode, setLimitsMode] = useState<"edit" | "preview">("edit");
+  const [adviceOpen, setAdviceOpen] = useState(false);
+  const limitsSpaceId = useRef(space?.id);
+  const limitsEditState = useRef({ mode: limitsMode, touched: limitsTouched });
+  limitsEditState.current = { mode: limitsMode, touched: limitsTouched };
+  const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
+  const v = useMemo(() => bnplView(snap, spaceId ?? "", today), [snap, spaceId, today]);
+  const savedBudget = space?.data.bnpl_budget;
+  const savedAllowance = space?.data.bnpl_monthly_allowance;
+  const allowanceState = bnplLimitInputState(allowanceDraft, savedAllowance, limitsBusy);
+  const budgetState = bnplLimitInputState(budgetDraft, savedBudget, limitsBusy);
+  const dueVsBudget = bnplLimitProgress(v.committed, savedBudget);
+  const budgetVsAllowance = bnplBudgetAllowanceProgress(savedBudget, savedAllowance);
+  const suggestedMaximum = suggestedBnplBudget(allowanceState.amount ?? undefined);
+  const budgetOverBy =
+    budgetState.amount !== null && suggestedMaximum !== null
+      ? bnplBudgetOverBy(budgetState.amount, suggestedMaximum)
+      : null;
+  const groupedByMonth = useMemo(
+    () => groupPlatformPaymentsByMonth(v.platformGroups),
+    [v.platformGroups],
+  );
+  const selectedGroups = groupedByMonth.get(selectedMonth) ?? [];
+  const overdue = overduePlatformPaymentSummary(v.platformGroups, today);
+  const monthBounds = platformPaymentMonthBounds(v.platformGroups, v.month);
+  const previousMonth = shiftPlatformPaymentMonth(selectedMonth, -1, monthBounds);
+  const nextMonth = shiftPlatformPaymentMonth(selectedMonth, 1, monthBounds);
+  const canGoPrevious = previousMonth !== selectedMonth;
+  const canGoNext = nextMonth !== selectedMonth;
+
+  useEffect(() => {
+    const spaceChanged = limitsSpaceId.current !== space?.id;
+    limitsSpaceId.current = space?.id;
+    const editingWithUnsavedChanges =
+      limitsEditState.current.mode === "edit" && limitsEditState.current.touched;
+    if (!spaceChanged && editingWithUnsavedChanges) return;
+    setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
+    setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
+    setLimitsMode(
+      typeof savedAllowance === "number" || typeof savedBudget === "number" ? "preview" : "edit",
+    );
+    setLimitsTouched(false);
+    setAdviceOpen(false);
+  }, [space?.id, savedAllowance, savedBudget]);
+
+  useEffect(() => {
+    setSelectedMonth(today.slice(0, 7));
+  }, [today]);
+
+  async function saveReviewedLimits(budgetOverride?: number) {
+    if (!store || !space || !v.enabled || limitsBusy) return;
+    const budgetAmount = budgetOverride ?? budgetState.amount;
+    if (allowanceState.invalid || budgetState.invalid) return;
+    setLimitsBusy(true);
+    try {
+      await setBnplLimits(store, space.id, {
+        monthlyAllowance: allowanceState.amount,
+        monthlyBudget: budgetAmount,
+      });
+      setAdviceOpen(false);
+      setLimitsMode("preview");
+      setLimitsTouched(false);
+      const clearedSavedLimit =
+        (typeof savedAllowance === "number" && allowanceState.amount === null) ||
+        (typeof savedBudget === "number" && budgetAmount === null);
+      toast.success(
+        clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.",
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save your limits.");
+    } finally {
+      setLimitsBusy(false);
+    }
+  }
+
+  function requestSaveLimits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      !store ||
+      !space ||
+      !v.enabled ||
+      limitsBusy ||
+      allowanceState.invalid ||
+      budgetState.invalid ||
+      (!allowanceState.canSave && !budgetState.canSave)
+    )
+      return;
+    setAdviceOpen(true);
+  }
+
+  function editLimits() {
+    setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
+    setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
+    setLimitsTouched(false);
+    setAdviceOpen(false);
+    setLimitsMode("edit");
+  }
+
+  function cancelLimitsEdit() {
+    setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
+    setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
+    setLimitsTouched(false);
+    setAdviceOpen(false);
+    setLimitsMode("preview");
+  }
+
+  function scrollToPlatformPayments() {
+    const section = document.getElementById("platform-payments");
+    const heading = document.getElementById("platform-payments-heading");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    heading?.focus({ preventScroll: true });
+  }
+
+  if (!v.enabled)
+    return (
+      <>
+        <BnplAlertToasts
+          enabled={v.enabled}
+          spaceId={spaceId ?? ""}
+          month={v.month}
+          budget={savedBudget}
+          due={v.committed}
+        />
+        <Toaster
+          id="bnpl-alerts"
+          theme={theme}
+          position="top-center"
+          swipeDirections={["left", "right"]}
+          closeButton
+          visibleToasts={3}
+        />
+        <PageHeader title="Buy now, pay later" />
+        <Empty
+          icon={<CalendarClock />}
+          illustration={<Vault className="size-14" />}
+          title="BNPL isn't available here"
+        >
+          BNPL works only in a Main Space with it turned on. Switch to your Main Space, or turn it
+          on in{" "}
+          <Link to="/settings" className="underline">
+            Settings
+          </Link>
+          .
+        </Empty>
+      </>
+    );
+
+  return (
+    <>
+      <BnplAlertToasts
+        enabled={v.enabled}
+        spaceId={spaceId ?? ""}
+        month={v.month}
+        budget={savedBudget}
+        due={v.committed}
+      />
+      <Toaster
+        id="bnpl-alerts"
+        theme={theme}
+        position="top-center"
+        swipeDirections={["left", "right"]}
+        closeButton
+        visibleToasts={3}
+      />
+      <PageHeader
+        title="Buy now, pay later"
+        subtitle={`Payments are only marked paid when you confirm them. ${formatMonth(v.month)}.`}
+        actions={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <BnplCostCalculator
+              currentMonthDue={v.committed}
+              budget={savedBudget}
+              allowance={savedAllowance}
+            />
+            <Button
+              size="sm"
+              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
+              onClick={() => setCreating(true)}
+            >
+              <Plus /> New plan
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
+              onClick={scrollToPlatformPayments}
+            >
+              Pay
+            </Button>
+          </div>
+        }
+      />
+
+      <Panel title="My limits" className="mb-4">
+        {limitsMode === "edit" ? (
+          <>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Set a monthly allowance and one BNPL budget shared by all providers.
+            </p>
+            <form onSubmit={requestSaveLimits} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Monthly allowance (₱)" htmlFor="bnpl-monthly-allowance">
+                  <Input
+                    id="bnpl-monthly-allowance"
+                    inputMode="decimal"
+                    value={allowanceDraft}
+                    onChange={(event) => {
+                      setAllowanceDraft(event.target.value);
+                      setLimitsTouched(true);
+                      setAdviceOpen(false);
+                    }}
+                    placeholder="Optional"
+                    aria-invalid={limitsTouched && allowanceState.invalid}
+                  />
+                  {limitsTouched && allowanceState.invalid && (
+                    <p className="mt-1 text-xs text-destructive">
+                      Enter a valid amount or leave it empty.
+                    </p>
+                  )}
+                </Field>
+                <Field label="BNPL monthly budget (₱)" htmlFor="bnpl-monthly-budget">
+                  <Input
+                    id="bnpl-monthly-budget"
+                    inputMode="decimal"
+                    value={budgetDraft}
+                    onChange={(event) => {
+                      setBudgetDraft(event.target.value);
+                      setLimitsTouched(true);
+                      setAdviceOpen(false);
+                    }}
+                    placeholder="Optional"
+                    aria-invalid={limitsTouched && budgetState.invalid}
+                  />
+                  {limitsTouched && budgetState.invalid && (
+                    <p className="mt-1 text-xs text-destructive">
+                      Enter a valid amount or leave it empty.
+                    </p>
+                  )}
+                </Field>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={
+                    limitsBusy ||
+                    allowanceState.invalid ||
+                    budgetState.invalid ||
+                    (!allowanceState.canSave && !budgetState.canSave)
+                  }
+                >
+                  Save my limits
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={limitsBusy}
+                  onClick={cancelLimitsEdit}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+            {adviceOpen && (
+              <div
+                className="mt-4 space-y-3 rounded-xl border border-border/80 bg-muted/30 p-4"
+                aria-live="polite"
+              >
+                {suggestedMaximum === null ? (
+                  <p className="text-sm text-muted-foreground">
+                    Add your monthly allowance to see a suggested maximum.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-sm">
+                      A common guideline is to keep BNPL payments to about one-fifth of your
+                      allowance, so you still have enough for food, transport and school. Your
+                      suggested maximum is <strong>{formatPHP(suggestedMaximum)}</strong>.
+                    </p>
+                    {budgetOverBy !== null && budgetOverBy > 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Your budget is {formatPHP(budgetOverBy)} above the suggested maximum.
+                      </p>
+                    ) : budgetState.amount !== null ? (
+                      <p className="text-sm text-muted-foreground">
+                        Your budget is within the suggested range.
+                      </p>
+                    ) : null}
+                  </>
+                )}
+                <div className="flex flex-wrap justify-end gap-2">
+                  {suggestedMaximum !== null && budgetOverBy !== null && budgetOverBy > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={limitsBusy}
+                      onClick={() => saveReviewedLimits(suggestedMaximum)}
+                    >
+                      Use {formatPHP(suggestedMaximum)}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={limitsBusy || allowanceState.invalid || budgetState.invalid}
+                    onClick={() => saveReviewedLimits()}
+                  >
+                    {budgetOverBy !== null && budgetOverBy > 0 ? "Save as typed" : "Save"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <p className="text-xs text-muted-foreground">Monthly allowance</p>
+                <p className="num mt-1 text-lg font-semibold">
+                  {typeof savedAllowance === "number" ? formatPHP(savedAllowance) : "Not set"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">BNPL monthly budget</p>
+                <p className="num mt-1 text-lg font-semibold">
+                  {typeof savedBudget === "number" ? formatPHP(savedBudget) : "Not set"}
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {dueVsBudget ? (
+                <div className="space-y-2">
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">BNPL due this month</span>
+                    <span className="num font-medium">
+                      {formatPHP(v.committed)} / {formatPHP(dueVsBudget.limit)}
+                    </span>
+                  </div>
+                  <Bar pct={dueVsBudget.percent} over={dueVsBudget.over} />
+                  <p className="text-xs text-muted-foreground">
+                    {dueVsBudget.percent}% of this month's budget
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Set a BNPL monthly budget to compare this month's due against it.
+                </p>
+              )}
+              {budgetVsAllowance ? (
+                <div className="space-y-2">
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">Budget share of allowance</span>
+                    <span className="num font-medium">
+                      {formatPHP(budgetVsAllowance.amount)} / {formatPHP(budgetVsAllowance.limit)}
+                    </span>
+                  </div>
+                  <Bar pct={budgetVsAllowance.percent} over={budgetVsAllowance.over} />
+                  <p className="text-xs text-muted-foreground">
+                    {budgetVsAllowance.percent}% of your monthly allowance
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Set a monthly allowance to compare your BNPL budget against it.
+                </p>
+              )}
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={editLimits}>
+              <Pencil /> Edit
+            </Button>
+          </div>
+        )}
+      </Panel>
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <Stat label="Unpaid this month" value={v.committed} hint={`${v.dueCount} installment(s)`} />
+        <Stat
+          label="Budget left this month"
+          value={savedBudget === undefined ? 0 : Math.max(0, savedBudget - v.committed)}
+          hint={
+            savedBudget === undefined
+              ? "Set a budget in My limits"
+              : v.committed > savedBudget
+                ? `Over budget by ${formatPHP(v.committed - savedBudget)}`
+                : `of ${formatPHP(savedBudget)}`
+          }
+        />
+        <Stat label="Still owed in total" value={v.outstanding} />
+      </div>
+
+      <BnplReminderPanel spaceId={spaceId ?? ""} />
+
+      <Panel title="Active plans" className="mb-4">
+        {v.plans.length === 0 ? (
+          <Empty
+            icon={<CalendarClock />}
+            illustration={<Card className="size-14" />}
+            title={'No active plans yet. Add one with "New plan".'}
+          />
+        ) : (
+          <ul className="space-y-4">
+            {v.plans.map((p) => (
+              <li key={p.plan.id}>
+                <div className="mb-1 flex justify-between gap-2 text-sm">
+                  <span className="font-medium">
+                    {p.plan.data.label} · {p.plan.data.bnpl?.provider}
+                  </span>
+                  <span className="num">{formatPHP(p.owed)} left</span>
+                </div>
+                <Bar pct={p.total ? Math.round((p.paidCount / p.total) * 100) : 0} />
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    {p.paidCount} of {p.total} paid
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditingPlan(p.plan)}
+                  >
+                    <Pencil className="size-3.5" /> Edit
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <section
+        id="platform-payments"
+        aria-labelledby="platform-payments-heading"
+        className="scroll-mt-24"
+      >
+        <Panel
+          title={
+            <span id="platform-payments-heading" tabIndex={-1} className="outline-none">
+              Platform payments
+            </span>
+          }
+        >
+          <div className="space-y-4">
+            {overdue && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
+                <div className="min-w-0">
+                  <p className="font-semibold">Overdue installments</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {overdue.count} installment(s) · {formatPHP(overdue.total)} remaining
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedMonth(overdue.earliestMonth)}
+                >
+                  View earliest overdue month
+                </Button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                aria-label="Previous month"
+                disabled={!canGoPrevious}
+                onClick={() => setSelectedMonth(previousMonth)}
+              >
+                ‹
+              </Button>
+              <p className="min-w-36 text-center font-semibold">{formatMonth(selectedMonth)}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                aria-label="Next month"
+                disabled={!canGoNext}
+                onClick={() => setSelectedMonth(nextMonth)}
+              >
+                ›
+              </Button>
+            </div>
+
+            {selectedGroups.length === 0 ? (
+              <p className="py-2 text-sm text-muted-foreground">
+                Nothing due in {formatMonth(selectedMonth)}.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {selectedGroups.map((group) => (
+                  <section
+                    key={group.id}
+                    className="space-y-3 rounded-xl border border-border/80 p-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="font-semibold">{group.provider}</h3>
+                      <p className="num text-sm font-semibold">
+                        {formatPHP(group.total)} remaining
+                      </p>
+                    </div>
+                    <ul className="divide-y divide-border/70">
+                      {group.items.map((item) => (
+                        <li
+                          key={item.installment.id}
+                          className="flex min-w-0 items-center justify-between gap-3 py-2 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{item.label}</p>
+                            <p className="text-xs text-muted-foreground">
+                              <span>Due {formatDate(item.installment.due_date)}</span>
+                              {item.installment.due_date < today && (
+                                <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">
+                                  Overdue
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <span className="num shrink-0 font-medium">
+                            {formatPHP(item.installment.amount)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex justify-end">
+                      <Button size="sm" variant="outline" onClick={() => setPaying(group)}>
+                        Review platform payment
+                      </Button>
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+        </Panel>
+      </section>
+
+      <BnplPlanDialog open={creating} onOpenChange={setCreating} />
+      <BnplPlanEditDialog plan={editingPlan} onClose={() => setEditingPlan(null)} />
+      <BnplPlatformPayDialog group={paying} onClose={() => setPaying(null)} />
+    </>
+  );
+}
