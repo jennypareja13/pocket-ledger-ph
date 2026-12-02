@@ -48,7 +48,14 @@ export function BnplAlertToasts({
   }, [spaceId, month]);
 
   useEffect(() => {
-    if (!enabled || !spaceId || !dismissalsLoaded) return;
+    if (!dismissalsLoaded) return;
+    if (!enabled || !spaceId) {
+      for (const id of [...activeToastIds.current]) {
+        activeToastIds.current.delete(id);
+        toast.dismiss(id);
+      }
+      return;
+    }
     const selectedType: BnplAlertType | null = alerts?.reaches100Percent
       ? "100-percent"
       : alerts?.reaches80Percent
