@@ -110,7 +110,7 @@ describe("BNPL page redesign boundaries", () => {
   });
 
   it("mounts exactly one shared default toaster above mobile controls", () => {
-    expect((shell.match(/<Toaster\\b/g) ?? []).length).toBe(1);
+    expect((shell.match(/<Toaster\b/g) ?? []).length).toBe(1);
     expect(root).not.toContain("<Toaster");
     expect(shell).toContain('position="top-right"');
     expect(shell).toContain("offset={{ top: 80");
