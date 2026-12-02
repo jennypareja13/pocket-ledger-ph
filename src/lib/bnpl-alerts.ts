@@ -23,7 +23,7 @@ export function bnplOverspendingAlerts(
   return {
     budget,
     due,
-    percent: Math.round((due * 100) / budget),
+    percent: Number(((due / budget) * 100).toFixed(2)),
     reaches80Percent: due * 100 >= budget * 80,
     reaches100Percent: due >= budget,
   };
