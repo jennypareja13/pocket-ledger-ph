@@ -1,12 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useApp, useSpace } from "@/components/app/AppProvider";
-import { Route } from "@/routes/_shell.bnpl";
+import { BnplPage } from "@/components/app/BnplPage";
 import { bnplView } from "@/lib/bnpl-view";
 import { setBnplLimits } from "@/lib/bnpl-actions";
 
-const BnplPage = (Route as unknown as { options: { component: ComponentType } }).options.component;
 
 vi.mock("@/components/app/AppProvider", () => ({
   useApp: vi.fn(),
