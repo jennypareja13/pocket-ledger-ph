@@ -55,7 +55,10 @@ export function overduePlatformPaymentSummary(
   const overdueItems = groups.flatMap((group) =>
     group.items
       .filter((item) => item.installment.due_date < today)
-      .map((item) => ({ month: item.installment.due_date.slice(0, 7), amount: item.installment.amount })),
+      .map((item) => ({
+        month: item.installment.due_date.slice(0, 7),
+        amount: item.installment.amount,
+      })),
   );
   if (overdueItems.length === 0) return null;
   return {
