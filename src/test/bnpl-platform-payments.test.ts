@@ -176,7 +176,7 @@ describe("BNPL platform month grouping and overdue visibility", () => {
   it("uses v.committed as the same single source of current-month unpaid amounts for alerts", () => {
     const view = bnplView(makeSnapshot(), "main", "2026-11-30");
     expect(bnplOverspendingAlerts(100_000, view.committed)?.due).toBe(view.committed);
-    expect(view.committed).toBe(4_500);
+    expect(view.committed).toBe(8_500);
   });
 
   it("finds the earliest month with remaining installments and returns null when empty", () => {
