@@ -605,53 +605,8 @@ function BnplPage() {
       <section
         id="platform-payments"
         aria-labelledby="platform-payments-heading"
-        className="scroll-mt-24 space-y-4"
+        className="scroll-mt-24"
       >
-        {overdue && earliestUnpaidMonth && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
-            <div className="min-w-0">
-              <p className="font-semibold">Overdue from earlier months</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {overdue.count} installment(s) · {formatPHP(overdue.total)} remaining
-              </p>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setSelectedMonth(earliestUnpaidMonth)}
-            >
-              View earliest overdue month
-            </Button>
-          </div>
-        )}
-
-        <div className="flex items-center justify-center gap-4">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            aria-label="Previous month"
-            disabled={!canGoPrevious}
-            onClick={() => setSelectedMonth(previousMonth)}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <p className="min-w-36 text-center font-semibold">{formatMonth(selectedMonth)}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            aria-label="Next month"
-            disabled={!canGoNext}
-            onClick={() => setSelectedMonth(nextMonth)}
-          >
-            <ChevronRight aria-hidden="true" />
-          </Button>
-        </div>
-
         <Panel
           title={
             <span id="platform-payments-heading" tabIndex={-1} className="outline-none">
@@ -659,45 +614,99 @@ function BnplPage() {
             </span>
           }
         >
-          {selectedGroups.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">
-              Nothing due in {formatMonth(selectedMonth)}.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {selectedGroups.map((group) => (
-                <section
-                  key={group.id}
-                  className="space-y-3 rounded-xl border border-border/80 p-3"
+          <div className="space-y-4">
+            {overdue && earliestUnpaidMonth && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
+                <div className="min-w-0">
+                  <p className="font-semibold">Overdue from earlier months</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {overdue.count} installment(s) · {formatPHP(overdue.total)} remaining
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedMonth(earliestUnpaidMonth)}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-semibold">{group.provider}</h3>
-                    <p className="num text-sm font-semibold">{formatPHP(group.total)} remaining</p>
-                  </div>
-                  <ul className="divide-y divide-border/70">
-                    {group.items.map((item) => (
-                      <li
-                        key={item.installment.id}
-                        className="flex min-w-0 items-center justify-between gap-3 py-2 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{item.label}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Due {item.installment.due_date}
-                          </p>
-                        </div>
-                        <span className="num shrink-0 font-medium">
-                          {formatPHP(item.installment.amount)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex justify-end">
-                    <Button size="sm" variant="outline" onClick={() => setPaying(group)}>
-                      Review platform payment
-                    </Button>
-                  </div>
-                </section>
+                  View earliest overdue month
+                </Button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                aria-label="Previous month"
+                disabled={!canGoPrevious}
+                onClick={() => setSelectedMonth(previousMonth)}
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+              <p className="min-w-36 text-center font-semibold">{formatMonth(selectedMonth)}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                aria-label="Next month"
+                disabled={!canGoNext}
+                onClick={() => setSelectedMonth(nextMonth)}
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
+
+            {selectedGroups.length === 0 ? (
+              <p className="py-2 text-sm text-muted-foreground">
+                Nothing due in {formatMonth(selectedMonth)}.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {selectedGroups.map((group) => (
+                  <section
+                    key={group.id}
+                    className="space-y-3 rounded-xl border border-border/80 p-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="font-semibold">{group.provider}</h3>
+                      <p className="num text-sm font-semibold">
+                        {formatPHP(group.total)} remaining
+                      </p>
+                    </div>
+                    <ul className="divide-y divide-border/70">
+                      {group.items.map((item) => (
+                        <li
+                          key={item.installment.id}
+                          className="flex min-w-0 items-center justify-between gap-3 py-2 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{item.label}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Due {item.installment.due_date}
+                            </p>
+                          </div>
+                          <span className="num shrink-0 font-medium">
+                            {formatPHP(item.installment.amount)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex justify-end">
+                      <Button size="sm" variant="outline" onClick={() => setPaying(group)}>
+                        Review platform payment
+                      </Button>
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+        </Panel>
+      </section>
               ))}
             </div>
           )}
