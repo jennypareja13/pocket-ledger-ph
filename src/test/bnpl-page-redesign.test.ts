@@ -9,6 +9,7 @@ const limits = read("src/lib/bnpl-limits.ts");
 const alerts = read("src/lib/bnpl-alerts.ts");
 const calculator = read("src/components/app/bnpl-cost-calculator.tsx");
 const reminder = read("src/components/app/BnplReminderPanel.tsx");
+const alertToasts = read("src/components/app/BnplAlertToasts.tsx");
 const shell = read("src/routes/_shell.tsx");
 const root = read("src/routes/__root.tsx");
 
@@ -69,8 +70,9 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain("closeButton");
     expect(page).toContain('toasterId: "bnpl-alerts"');
     expect(page).toContain("duration: Infinity");
-    expect(page).toContain("dismissAlertToast(id)");
-    expect(page).toContain("bnplAlertToastId(spaceId, v.month, type)");
+    expect(alertToasts).toContain('toasterId: "bnpl-alerts"');
+    expect(alertToasts).toContain("activeToastIds.current.delete(id)");
+    expect(alertToasts).toContain("onDismiss");
   });
 
   it("keeps the due-soon reminder hidden when the reminder view has no items", () => {
@@ -79,7 +81,7 @@ describe("BNPL page redesign boundaries", () => {
   });
 
   it("keeps the overdue notice, month navigation, empty month copy and existing payment review action", () => {
-    expect(page).toContain("Overdue from earlier months");
+    expect(page).toContain("Overdue installments");
     expect(page).toContain("overduePlatformPaymentSummary");
     expect(page).toContain("setSelectedMonth(overdue.earliestMonth)");
     expect(page).toContain("overduePlatformPaymentSummary(v.platformGroups, today)");
