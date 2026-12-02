@@ -9,6 +9,8 @@ const limits = read("src/lib/bnpl-limits.ts");
 const alerts = read("src/lib/bnpl-alerts.ts");
 const calculator = read("src/components/app/bnpl-cost-calculator.tsx");
 const reminder = read("src/components/app/BnplReminderPanel.tsx");
+const shell = read("src/routes/_shell.tsx");
+const root = read("src/routes/__root.tsx");
 
 function collectTsxFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -103,6 +105,14 @@ describe("BNPL page redesign boundaries", () => {
       }));
     });
     expect(violations).toEqual([]);
+  });
+
+  it("mounts exactly one shared default toaster above mobile controls", () => {
+    expect((shell.match(/<Toaster\\b/g) ?? []).length).toBe(1);
+    expect(root).not.toContain("<Toaster");
+    expect(shell).toContain('position="top-right"');
+    expect(shell).toContain("offset={{ top: 80");
+    expect(shell).toContain("mobileOffset={{ top: 88");
   });
 
 });
