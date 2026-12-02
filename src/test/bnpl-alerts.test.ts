@@ -26,6 +26,14 @@ describe("bnplOverspendingAlerts", () => {
     });
   });
 
+  it("keeps 99.99% visibly below 100% while selecting only the 80% threshold", () => {
+    expect(bnplOverspendingAlerts(100_000, 99_990)).toMatchObject({
+      percent: 99.99,
+      reaches80Percent: true,
+      reaches100Percent: false,
+    });
+  });
+
   it("rejects invalid negative or fractional amounts", () => {
     expect(bnplOverspendingAlerts(-1, 10_000)).toBeNull();
     expect(bnplOverspendingAlerts(10_000, -1)).toBeNull();
