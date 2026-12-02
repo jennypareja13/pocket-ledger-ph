@@ -51,7 +51,7 @@ export function overduePlatformPaymentSummary(
   groups: readonly PlatformDueGroup[],
   today: string,
 ): OverduePlatformPaymentSummary | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
   const overdueItems = groups.flatMap((group) =>
     group.items
       .filter((item) => item.installment.due_date < today)
