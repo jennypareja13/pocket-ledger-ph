@@ -122,7 +122,7 @@ describe("BNPL page redesign boundaries", () => {
     expect(shell).toContain('position="top-right"');
     expect(shell).toContain("offset={{ top: 80");
     expect(shell).toContain("mobileOffset={{ top: 88");
-  });;
+  });
 
   it("keeps limit save messaging, budget display, due-date labels, and draft guards accurate", () => {
     expect(page).toContain("clearedSavedLimit");
