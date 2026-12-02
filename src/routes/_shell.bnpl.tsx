@@ -100,12 +100,7 @@ export function BnplPage() {
   useEffect(() => {
     const spaceChanged = limitsSpaceId.current !== space?.id;
     limitsSpaceId.current = space?.id;
-    if (
-      !spaceChanged &&
-      limitsEditState.current.mode === "edit" &&
-      limitsEditState.current.touched
-    )
-      return;
+    if (!spaceChanged && limitsEditState.current.mode === "edit" && limitsEditState.current.touched) return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
@@ -136,9 +131,7 @@ export function BnplPage() {
         (typeof savedAllowance === "number" && allowanceState.amount === null) ||
         (typeof savedBudget === "number" && budgetAmount === null);
       toast.success(
-        clearedSavedLimit
-          ? "My limits saved. Empty fields were cleared."
-          : "My limits saved.",
+        clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.",
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save your limits.");
