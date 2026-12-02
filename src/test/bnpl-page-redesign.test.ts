@@ -124,7 +124,7 @@ describe("BNPL page redesign boundaries", () => {
     expect(page).toContain("Over budget by");
     expect(page).toContain("formatDate(item.installment.due_date)");
     expect(page).toContain('item.installment.due_date < today');
-    expect(page).toContain('if (!spaceChanged && limitsMode === "edit" && limitsTouched) return;');
+    expect(page).toContain('if (!spaceChanged && limitsEditState.current.mode === "edit" && limitsEditState.current.touched) return;');
     expect(calculator).toContain("aria-pressed={installments === term}");
   });
 
