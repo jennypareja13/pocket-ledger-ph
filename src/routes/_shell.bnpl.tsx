@@ -100,7 +100,12 @@ export function BnplPage() {
   useEffect(() => {
     const spaceChanged = limitsSpaceId.current !== space?.id;
     limitsSpaceId.current = space?.id;
-    if (!spaceChanged && limitsEditState.current.mode === "edit" && limitsEditState.current.touched) return;
+    if (
+      !spaceChanged &&
+      limitsEditState.current.mode === "edit" &&
+      limitsEditState.current.touched
+    )
+      return;
     setAllowanceDraft(typeof savedAllowance === "number" ? centsToInput(savedAllowance) : "");
     setBudgetDraft(typeof savedBudget === "number" ? centsToInput(savedBudget) : "");
     setLimitsMode(
@@ -130,7 +135,11 @@ export function BnplPage() {
       const clearedSavedLimit =
         (typeof savedAllowance === "number" && allowanceState.amount === null) ||
         (typeof savedBudget === "number" && budgetAmount === null);
-      toast.success(clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.");
+      toast.success(
+        clearedSavedLimit
+          ? "My limits saved. Empty fields were cleared."
+          : "My limits saved.",
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save your limits.");
     } finally {
@@ -180,7 +189,13 @@ export function BnplPage() {
   if (!v.enabled)
     return (
       <>
-        <BnplAlertToasts enabled={v.enabled} spaceId={spaceId ?? ""} month={v.month} budget={savedBudget} due={v.committed} />
+        <BnplAlertToasts
+          enabled={v.enabled}
+          spaceId={spaceId ?? ""}
+          month={v.month}
+          budget={savedBudget}
+          due={v.committed}
+        />
         <Toaster
           id="bnpl-alerts"
           theme={theme}
@@ -207,7 +222,13 @@ export function BnplPage() {
 
   return (
     <>
-      <BnplAlertToasts enabled={v.enabled} spaceId={spaceId ?? ""} month={v.month} budget={savedBudget} due={v.committed} />
+      <BnplAlertToasts
+        enabled={v.enabled}
+        spaceId={spaceId ?? ""}
+        month={v.month}
+        budget={savedBudget}
+        due={v.committed}
+      />
       <Toaster
         id="bnpl-alerts"
         theme={theme}
@@ -570,7 +591,9 @@ export function BnplPage() {
                             <p className="text-xs text-muted-foreground">
                               <span>Due {formatDate(item.installment.due_date)}</span>
                               {item.installment.due_date < today && (
-                                <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">Overdue</span>
+                                <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">
+                                  Overdue
+                                </span>
                               )}
                             </p>
                           </div>
