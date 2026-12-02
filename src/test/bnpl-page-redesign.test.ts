@@ -10,8 +10,6 @@ const alerts = read("src/lib/bnpl-alerts.ts");
 const calculator = read("src/components/app/bnpl-cost-calculator.tsx");
 const reminder = read("src/components/app/BnplReminderPanel.tsx");
 const alertToasts = read("src/components/app/BnplAlertToasts.tsx");
-const shell = read("src/routes/_shell.tsx");
-const root = read("src/routes/__root.tsx");
 
 function collectTsxFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -110,12 +108,21 @@ describe("BNPL page redesign boundaries", () => {
   });
 
   it("mounts exactly one shared default toaster above mobile controls", () => {
-    expect((shell.match(/<Toaster\b/g) ?? []).length).toBe(1);
-    expect(root).not.toContain("<Toaster");
+    const mounts = collectTsxFiles(resolve(process.cwd(), "src")).flatMap((path) => {
+      const source = readFileSync(path, "utf8");
+      return [...source.matchAll(/<Toaster\\b[^>]*>/g)].map((match) => ({
+        path,
+        tag: match[0],
+      }));
+    });
+    const defaultMounts = mounts.filter(({ tag }) => !tag.includes('id="bnpl-alerts"'));
+    expect(defaultMounts).toHaveLength(1);
+    expect(defaultMounts[0]?.path).toBe(resolve(process.cwd(), "src/routes/_shell.tsx"));
+    const shell = read("src/routes/_shell.tsx");
     expect(shell).toContain('position="top-right"');
     expect(shell).toContain("offset={{ top: 80");
     expect(shell).toContain("mobileOffset={{ top: 88");
-  });
+  });;
 
   it("keeps limit save messaging, budget display, due-date labels, and draft guards accurate", () => {
     expect(page).toContain("clearedSavedLimit");
