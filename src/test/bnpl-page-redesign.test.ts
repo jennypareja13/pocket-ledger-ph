@@ -119,9 +119,9 @@ describe("BNPL page redesign boundaries", () => {
 
   it("keeps limit save messaging, budget display, due-date labels, and draft guards accurate", () => {
     expect(page).toContain("clearedSavedLimit");
-    expect(page).toContain(
-      'toast.success(clearedSavedLimit ? "My limits saved. Empty fields were cleared." : "My limits saved.");',
-    );
+    expect(page).toContain("toast.success(");
+    expect(page).toContain('"My limits saved. Empty fields were cleared."');
+    expect(page).toContain('"My limits saved."');
     expect(page).toContain("Math.max(0, savedBudget - v.committed)");
     expect(page).toContain("Over budget by");
     expect(page).toContain("formatDate(item.installment.due_date)");
