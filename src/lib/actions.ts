@@ -199,6 +199,8 @@ export async function saveTransaction(
     const editingBorrow =
       previousCategory?.data.system === "borrow" ||
       previousCategory?.data.system === "borrow_repaid";
+    if (!mainSpaces(snap.spaces).some((item) => item.id === spaceId))
+      throw new Error("Borrow tracking is only available in Main Space.");
     if (space?.data.modules?.borrow !== true && !editingBorrow)
       throw new Error("Enable Borrow tracking before recording a Borrow transaction.");
     const counterparty = clean.counterparty?.trim().replace(/\s+/g, " ");
