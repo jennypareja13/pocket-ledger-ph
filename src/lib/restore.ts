@@ -31,8 +31,21 @@ export async function restoreBackup(
   });
   if (failed)
     throw new Error(
-      `${failed} record(s) failed validation. Nothing imported.\n${reasons.join("\n")}`,
+      `${failed} record(s) failed validation. Nothing imported.\\n${reasons.join("\\n")}`,
     );
+  const categorySystems = new Map<string, string>();
+  for (const record of [...store.all(), ...valid]) {
+    if (record.kind === "category" && isPlainObject(record.data) && typeof record.data["system"] === "string")
+      categorySystems.set(record.id, record.data["system"]);
+  }
+  for (const record of valid) {
+    if (record.kind !== "transaction" || !isPlainObject(record.data) || record.data["counterparty"] === undefined)
+      continue;
+    const categoryId = record.data["category_id"];
+    const system = typeof categoryId === "string" ? categorySystems.get(categoryId) : undefined;
+    if (system !== "borrow" && system !== "borrow_repaid")
+      throw new Error("Counterparty is only valid on Borrow and Borrow repaid transactions. Nothing imported.");
+  }
   const seen = new Set(store.all().map((r) => r["id"]));
   const fresh = valid.filter((r) => {
     if (seen.has(r["id"])) return false;
