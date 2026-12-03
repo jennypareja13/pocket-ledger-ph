@@ -189,7 +189,10 @@ function Settings() {
               <span>
                 <span className="font-medium">Enable Borrow tracking</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  Track money you lend to other people. To record a loan, add an Expense with the category Borrow and choose or type the person's name. When they pay you back, add an Income with the category Borrow repaid and choose their name. Borrowed money is not counted in your income, expenses, budgets or analysis.
+                  Track money you lend to other people. To record a loan, add an Expense with the
+                  category Borrow and choose or type the person's name. When they pay you back, add
+                  an Income with the category Borrow repaid and choose their name. Borrowed money is
+                  not counted in your income, expenses, budgets or analysis.
                 </span>
               </span>
             </label>
