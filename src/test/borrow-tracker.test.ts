@@ -407,7 +407,6 @@ describe("Borrow accounting, reports and exports", () => {
       }),
     ).rejects.toThrow("Enable Borrow tracking");
   });
-
 });
 
 describe("Borrow category boundaries", () => {
@@ -498,16 +497,17 @@ describe("Borrow category boundaries", () => {
     const groupId = await recordPlatformPayment(store, spaceId, {
       accountId,
       date: DATE,
-      allocations: [{ planId: plan2, installmentId: "platform-installment", principal: P(100), fee: P(20) }],
+      allocations: [
+        { planId: plan2, installmentId: "platform-installment", principal: P(100), fee: P(20) },
+      ],
       actualTotal: P(120),
     });
-    const platformPayment = store.getSnapshot().transactions.find(
-      (item) => item.data.payment_group_id === groupId,
-    );
+    const platformPayment = store
+      .getSnapshot()
+      .transactions.find((item) => item.data.payment_group_id === groupId);
     expect(platformPayment?.data.fee_category_id).not.toBe(borrowFeeCategory.id);
   });
 });
-
 
 describe("Borrow edit calculations and Home total", () => {
   it("recalculates a Borrow expense edit without counting the old amount", () => {
@@ -524,12 +524,7 @@ describe("Borrow edit calculations and Home total", () => {
       "2026-12-01T01:00:00.000Z",
     );
     const repayment = tx(
-      "repayment",
-      "income",
-      "repaid",
-      "Ana",
-      P(30),
-      "2026-12-01T02:00:00.000Z",
+      "repayment", "income", "repaid", "Ana", P(30), "2026-12-01T02:00:00.000Z",
     );
     const editedExpense = tx(
       "edited-expense",
@@ -545,15 +540,16 @@ describe("Borrow edit calculations and Home total", () => {
       original.id,
     );
     expect(withoutOriginal).toEqual([]);
-    expect(
-      borrowOutstandingByPerson([editedExpense, repayment], categories),
-    ).toMatchObject([
+    expect(borrowOutstandingByPerson([editedExpense, repayment], categories)).toMatchObject([
       { key: "ana", outstanding: P(120) },
     ]);
   });
 
   it("Home total equals the sum of the visible positive balances for each person", () => {
-    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
+    const categories = [
+      category("borrow", "borrow", "expense"),
+      category("repaid", "borrow_repaid", "income"),
+    ];
     const balances = borrowOutstandingByPerson(
       [
         tx("1", "expense", "borrow", "Ana", P(100), "2026-12-01T01:00:00.000Z"),
@@ -569,7 +565,6 @@ describe("Borrow edit calculations and Home total", () => {
     expect(borrowTotalOutstanding(balances)).toBe(P(225));
   });
 });
-
 
 describe("Borrow note defaults", () => {
   it("prefills Borrow and repayment notes and never leaves an empty-name prefix", () => {
