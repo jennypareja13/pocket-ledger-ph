@@ -58,7 +58,22 @@ export function BorrowCounterpartyField({
     return [...names.entries()].map(([key, name]) => ({ key, name }));
   }, [transactions, category.id]);
   const options = type === "expense" ? people : balances;
-  const selected = options.find((person) => person.key === normalizeCounterparty(counterparty));
+  const repaymentOptions = [...balances];
+  if (
+    type === "income" &&
+    editTransactionId &&
+    counterparty.trim() &&
+    !repaymentOptions.some((person) => person.key === normalizeCounterparty(counterparty))
+  ) {
+    repaymentOptions.push({
+      key: normalizeCounterparty(counterparty),
+      name: counterparty.trim().replace(/\\s+/g, " "),
+      outstanding: 0,
+    });
+  }
+  const selected = (type === "income" ? repaymentOptions : options).find(
+    (person) => person.key === normalizeCounterparty(counterparty),
+  );
   const value = selected ? selected.name : type === "expense" ? "__new__" : "";
   const duplicateNewName =
     type === "expense" &&
@@ -98,7 +113,9 @@ export function BorrowCounterpartyField({
           id="borrow-counterparty-select"
           value={value}
           onChange={(event) => {
-            onChange(event.target.value === "__new__" ? "" : event.target.value);
+            const nextValue = event.target.value;
+            setPersonMode(nextValue === "__new__" ? "new" : "existing");
+            onChange(nextValue === "__new__" ? "" : nextValue);
             onConfirm(false);
           }}
           required
@@ -126,9 +143,14 @@ export function BorrowCounterpartyField({
           />
         </Field>
       )}
-      {type === "income" && options.length === 0 && (
+      {type === "income" && repaymentOptions.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Nobody owes you money right now. Record a Borrow expense first.
+        </p>
+      )}
+      {duplicateNewName && (
+        <p className="text-xs text-muted-foreground">
+          This name already exists; their balance will be combined.
         </p>
       )}
       {type === "income" && over && selectedBalance && (
