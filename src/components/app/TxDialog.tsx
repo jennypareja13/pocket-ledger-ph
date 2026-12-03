@@ -52,7 +52,7 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
 }
 
 function borrowAutoNote(category: Category | undefined, name: string): string {
-  const person = name.trim().replace(/\\s+/g, " ");
+  const person = name.trim().replace(/\s+/g, " ");
   if (!person) return "";
   if (category?.data.system === "borrow") return `Borrowed by ${person}`;
   if (category?.data.system === "borrow_repaid") return `Repaid by ${person}`;
