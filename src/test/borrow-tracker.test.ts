@@ -9,7 +9,12 @@ import {
 } from "@/lib/borrow";
 import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { createAccount, createSpace, saveTransaction } from "@/lib/actions";
-import { createPlan, markInstallmentPaid, recordPlatformPayment, updatePlanDetails } from "@/lib/bnpl-actions";
+import {
+  createPlan,
+  markInstallmentPaid,
+  recordPlatformPayment,
+  updatePlanDetails,
+} from "@/lib/bnpl-actions";
 import { saveCustomBudget } from "@/lib/module-actions";
 import { accountBalance, budgetRows, periodTotals } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
@@ -222,8 +227,14 @@ describe("Borrow accounting, reports and exports", () => {
       expect.arrayContaining(["jane doe", "Jane Doe"]),
     );
     expect(accountBalance(accountId, current.transactions)).toBe(P(4_850));
-    expect(current.transactions.every((item) => item.data.entries.every((entry) => entry.report === undefined))).toBe(true);
-    expect(periodTotals(spaceId, current.transactions, "2026-12", current.categories)).toMatchObject({
+    expect(
+      current.transactions.every((item) =>
+        item.data.entries.every((entry) => entry.report === undefined),
+      ),
+    ).toBe(true);
+    expect(
+      periodTotals(spaceId, current.transactions, "2026-12", current.categories),
+    ).toMatchObject({
       income: 0,
       expense: 0,
       net: 0,
@@ -397,6 +408,8 @@ describe("Borrow accounting, reports and exports", () => {
     ).rejects.toThrow("Enable Borrow tracking");
   });
 
+});
+
 describe("Borrow category boundaries", () => {
   it("rejects Borrow categories for transfer fees and custom budgets", async () => {
     const { store, spaceId, accountId, borrow, snap } = await setup();
@@ -498,13 +511,43 @@ describe("Borrow category boundaries", () => {
 
 describe("Borrow edit calculations and Home total", () => {
   it("recalculates a Borrow expense edit without counting the old amount", () => {
-    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
-    const original = tx("old-expense", "expense", "borrow", "Ana", P(100), "2026-12-01T01:00:00.000Z");
-    const repayment = tx("repayment", "income", "repaid", "Ana", P(30), "2026-12-01T02:00:00.000Z");
-    const editedExpense = tx("edited-expense", "expense", "borrow", "Ana", P(150), "2026-12-01T01:00:00.000Z");
-    const withoutOriginal = borrowOutstandingByPerson([original, repayment], categories, original.id);
+    const categories = [
+      category("borrow", "borrow", "expense"),
+      category("repaid", "borrow_repaid", "income"),
+    ];
+    const original = tx(
+      "old-expense",
+      "expense",
+      "borrow",
+      "Ana",
+      P(100),
+      "2026-12-01T01:00:00.000Z",
+    );
+    const repayment = tx(
+      "repayment",
+      "income",
+      "repaid",
+      "Ana",
+      P(30),
+      "2026-12-01T02:00:00.000Z",
+    );
+    const editedExpense = tx(
+      "edited-expense",
+      "expense",
+      "borrow",
+      "Ana",
+      P(150),
+      "2026-12-01T01:00:00.000Z",
+    );
+    const withoutOriginal = borrowOutstandingByPerson(
+      [original, repayment],
+      categories,
+      original.id,
+    );
     expect(withoutOriginal).toEqual([]);
-    expect(borrowOutstandingByPerson([editedExpense, repayment], categories)).toMatchObject([
+    expect(
+      borrowOutstandingByPerson([editedExpense, repayment], categories),
+    ).toMatchObject([
       { key: "ana", outstanding: P(120) },
     ]);
   });
@@ -551,6 +594,4 @@ describe("Borrow note defaults", () => {
     expect(clearBorrowAutoNote("Manual note", "Repaid by Ana")).toBe("Manual note");
     expect(clearBorrowAutoNote("Manual note", null)).toBe("Manual note");
   });
-});
-
 });
