@@ -35,7 +35,7 @@ function tx(
       account_id: "cash",
       entries: [],
     },
-  } as Tx;
+  } as unknown as Tx;
 }
 
 describe("Borrow counterparty fields", () => {
