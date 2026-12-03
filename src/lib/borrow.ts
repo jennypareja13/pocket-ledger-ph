@@ -12,14 +12,18 @@ export function normalizeCounterparty(value: string): string {
 }
 
 /** Outstanding category-based borrow balances; legacy loan records are intentionally ignored. */
-export function borrowOutstandingByPerson(txs: Tx[], categories: Category[]): BorrowBalance[] {
+export function borrowOutstandingByPerson(
+  txs: Tx[],
+  categories: Category[],
+  excludeTransactionId?: string,
+): BorrowBalance[] {
   const borrowIds = new Set(categories.filter((c) => c.data.system === "borrow").map((c) => c.id));
   const repaidIds = new Set(
     categories.filter((c) => c.data.system === "borrow_repaid").map((c) => c.id),
   );
   const totals = new Map<string, BorrowBalance>();
   const ordered = [...txs]
-    .filter((tx) => !tx.deleted)
+    .filter((tx) => !tx.deleted && tx.id !== excludeTransactionId)
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 
   for (const tx of ordered) {
