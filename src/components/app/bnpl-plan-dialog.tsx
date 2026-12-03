@@ -60,9 +60,6 @@ export function BnplPlanDialog({
     !currentView || parsed.some((amount) => amount === null || amount <= 0)
       ? null
       : bnplNewPlanLimitImpact({
-          currentOutstanding: currentView.outstanding,
-          newPlanTotal: total,
-          maxOutstanding: space?.data.bnpl_max_outstanding,
           currentMonthDue: currentView.committed,
           newMonthDue: dates.reduce(
             (sum, dueDate, index) =>
@@ -73,6 +70,12 @@ export function BnplPlanDialog({
         });
 
   const parsedPurchasePrice = purchaseTotal.trim() ? parseAmount(purchaseTotal) : undefined;
+  const hasValidInstallments = parsed.every((amount) => amount !== null && amount > 0);
+  const installmentsBelowPurchasePrice =
+    parsedPurchasePrice !== undefined &&
+    parsedPurchasePrice !== null &&
+    hasValidInstallments &&
+    total < parsedPurchasePrice;
   const planCostSummary =
     parsedPurchasePrice === null
       ? null
@@ -286,6 +289,14 @@ export function BnplPlanDialog({
             ))}
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
+          {installmentsBelowPurchasePrice && (
+            <p
+              role="status"
+              className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
+            >
+              The installments add up to less than the purchase price. Check the amounts.
+            </p>
+          )}
           {planCostSummary && (
             <div className="space-y-2 rounded-lg border bg-muted/20 p-3" aria-live="polite">
               <p className="text-sm font-medium">Estimated total cost</p>
@@ -314,7 +325,7 @@ export function BnplPlanDialog({
                   .join(" · ")}
               </p>
               <p className="text-xs text-muted-foreground">
-                This month\'s due after this plan: {formatPHP(planCostSummary.impact.dueAfter)}
+                This month's due after this plan: {formatPHP(planCostSummary.impact.dueAfter)}
                 {planCostSummary.impact.budgetPercent === null
                   ? " · BNPL budget not set"
                   : " · " + planCostSummary.impact.budgetPercent + "% of BNPL budget"}
@@ -330,20 +341,9 @@ export function BnplPlanDialog({
               className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
             >
               <p className="text-sm font-medium">
-                This plan would go over one or more of your limits:
+                This plan would put this month's installments{" "}
+                {formatPHP(limitImpact.monthlyBudgetOverBy)} over your BNPL budget.
               </p>
-              {limitImpact.outstandingOverBy > 0 && (
-                <p className="text-sm">
-                  It would put you {formatPHP(limitImpact.outstandingOverBy)} over your maximum
-                  outstanding BNPL balance.
-                </p>
-              )}
-              {limitImpact.monthlyBudgetOverBy > 0 && (
-                <p className="text-sm">
-                  This month's due would be {formatPHP(limitImpact.monthlyBudgetOverBy)} over your
-                  BNPL budget.
-                </p>
-              )}
               <p className="text-sm text-muted-foreground">
                 You can still add the plan if you choose.
               </p>

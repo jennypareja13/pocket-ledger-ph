@@ -1,5 +1,7 @@
 import { parseAmount } from "./money";
 
+export const SUGGESTED_BNPL_SHARE_OF_ALLOWANCE = 0.2; // General guideline, not a spending rule.
+
 export interface BnplLimitProgress {
   amount: number;
   limit: number;
@@ -28,9 +30,46 @@ export function bnplLimitProgress(
   };
 }
 
+/** Suggested maximum, rounded down to whole pesos; input and output are centavos. */
+export function suggestedBnplBudget(monthlyAllowance: number | undefined): number | null {
+  if (
+    monthlyAllowance === undefined ||
+    !Number.isSafeInteger(monthlyAllowance) ||
+    monthlyAllowance < 0
+  )
+    return null;
+  const sharePercent = BigInt(Math.round(SUGGESTED_BNPL_SHARE_OF_ALLOWANCE * 100));
+  const wholePesos = (BigInt(monthlyAllowance) * sharePercent) / 10_000n;
+  return Number(wholePesos * 100n);
+}
+
+/** Amount by which a proposed budget exceeds the suggested maximum, in centavos. */
+export function bnplBudgetOverBy(
+  budget: number | undefined,
+  suggestedMaximum: number | null,
+): number | null {
+  if (
+    budget === undefined ||
+    !Number.isSafeInteger(budget) ||
+    budget < 0 ||
+    suggestedMaximum === null ||
+    !Number.isSafeInteger(suggestedMaximum) ||
+    suggestedMaximum < 0
+  )
+    return null;
+  return Math.max(0, budget - suggestedMaximum);
+}
+
+/** Progress for the saved BNPL budget as a share of the saved monthly allowance. */
+export function bnplBudgetAllowanceProgress(
+  budget: number | undefined,
+  allowance: number | undefined,
+): BnplLimitProgress | null {
+  if (budget === undefined) return null;
+  return bnplLimitProgress(budget, allowance);
+}
+
 export interface BnplNewPlanLimitImpact {
-  outstandingAfter: number;
-  outstandingOverBy: number;
   monthlyDueAfter: number;
   monthlyBudgetOverBy: number;
   needsConfirmation: boolean;
@@ -38,43 +77,26 @@ export interface BnplNewPlanLimitImpact {
 
 /** Advisory confirmation amounts for a proposed plan; all inputs and outputs are centavos. */
 export function bnplNewPlanLimitImpact(input: {
-  currentOutstanding: number;
-  newPlanTotal: number;
-  maxOutstanding: number | undefined;
   currentMonthDue: number;
   newMonthDue: number;
   monthlyBudget: number | undefined;
 }): BnplNewPlanLimitImpact | null {
-  const amounts = [
-    input.currentOutstanding,
-    input.newPlanTotal,
-    input.currentMonthDue,
-    input.newMonthDue,
-  ];
+  const amounts = [input.currentMonthDue, input.newMonthDue];
   if (amounts.some((value) => !Number.isSafeInteger(value) || value < 0)) return null;
-  if (
-    input.maxOutstanding !== undefined &&
-    (!Number.isSafeInteger(input.maxOutstanding) || input.maxOutstanding < 0)
-  )
-    return null;
   if (
     input.monthlyBudget !== undefined &&
     (!Number.isSafeInteger(input.monthlyBudget) || input.monthlyBudget < 0)
   )
     return null;
 
-  const outstandingAfter = input.currentOutstanding + input.newPlanTotal;
   const monthlyDueAfter = input.currentMonthDue + input.newMonthDue;
-  const outstandingOverBy =
-    input.maxOutstanding === undefined ? 0 : Math.max(0, outstandingAfter - input.maxOutstanding);
+  if (!Number.isSafeInteger(monthlyDueAfter)) return null;
   const monthlyBudgetOverBy =
     input.monthlyBudget === undefined ? 0 : Math.max(0, monthlyDueAfter - input.monthlyBudget);
   return {
-    outstandingAfter,
-    outstandingOverBy,
     monthlyDueAfter,
     monthlyBudgetOverBy,
-    needsConfirmation: outstandingOverBy > 0 || monthlyBudgetOverBy > 0,
+    needsConfirmation: monthlyBudgetOverBy > 0,
   };
 }
 

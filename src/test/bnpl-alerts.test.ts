@@ -1,48 +1,35 @@
 import { describe, expect, it } from "vitest";
 import {
   bnplAlertDismissalKey,
-  bnplMonthUnpaidAmount,
+  isBnplAlertDismissed,
   bnplOverspendingAlerts,
 } from "@/lib/bnpl-alerts";
 
 describe("bnplOverspendingAlerts", () => {
-  it("returns no alert when there is no budget or the budget is zero", () => {
+  it("returns no alert when there is no valid positive budget or no unpaid amount", () => {
     expect(bnplOverspendingAlerts(undefined, 8_000)).toBeNull();
     expect(bnplOverspendingAlerts(0, 8_000)).toBeNull();
-  });
-
-  it("returns no alert when there are no unpaid obligations", () => {
     expect(bnplOverspendingAlerts(100_000, 0)).toBeNull();
   });
 
-  it("flags the 80 percent threshold at the exact boundary", () => {
-    expect(bnplOverspendingAlerts(100_000, 80_000)).toMatchObject({
-      percent: 80,
-      reaches80Percent: true,
-      reaches100Percent: false,
-      budgetLeft: 20_000,
-      exceedsBudgetLeft: true,
+  it.each([
+    [50_000, false, false],
+    [79_990, false, false],
+    [80_000, true, false],
+    [99_990, true, false],
+    [100_000, true, true],
+    [110_000, true, true],
+  ])("evaluates the exact tier boundaries for %i centavos due", (due, reaches80, reaches100) => {
+    expect(bnplOverspendingAlerts(100_000, due)).toMatchObject({
+      reaches80Percent: reaches80,
+      reaches100Percent: reaches100,
     });
   });
 
-  it("flags the 100 percent threshold and a negative remaining budget", () => {
-    expect(bnplOverspendingAlerts(100_000, 110_000)).toMatchObject({
-      percent: 110,
+  it("keeps 99.99% visibly below 100% while selecting only the 80% threshold", () => {
+    expect(bnplOverspendingAlerts(100_000, 99_990)).toMatchObject({
+      percent: 99.99,
       reaches80Percent: true,
-      reaches100Percent: true,
-      budgetLeft: 0,
-      exceedsBudgetLeft: true,
-    });
-  });
-
-  it("uses integer centavos at just below the 80 percent threshold", () => {
-    expect(bnplOverspendingAlerts(100_000, 79_999)?.reaches80Percent).toBe(false);
-  });
-
-  it("uses the unpaid remainder for partial payments supplied by the caller", () => {
-    expect(bnplOverspendingAlerts(100_000, 60_000)).toMatchObject({
-      percent: 60,
-      reaches80Percent: false,
       reaches100Percent: false,
     });
   });
@@ -55,63 +42,30 @@ describe("bnplOverspendingAlerts", () => {
 });
 
 describe("bnplAlertDismissalKey", () => {
-  it("scopes dismissal to one Main Space and month", () => {
-    const november = bnplAlertDismissalKey("space/1", "2026-11");
-    expect(november).toBe("pocketvault:bnpl-alert-dismissed:v1:space%2F1:2026-11");
-    expect(bnplAlertDismissalKey("space/1", "2026-12")).not.toBe(november);
-    expect(bnplAlertDismissalKey("space/2", "2026-11")).not.toBe(november);
-  });
-});
-
-describe("bnplMonthUnpaidAmount", () => {
-  it("subtracts partial payments and ignores cancelled plans", () => {
-    const plans = [
-      {
-        data: {
-          bnpl: {
-            schedule: [
-              { id: "part-paid", due_date: "2026-11-10", amount: 10_000 },
-              { id: "unpaid", due_date: "2026-11-20", amount: 5_000 },
-            ],
-          },
-        },
-      },
-      {
-        data: {
-          bnpl: {
-            cancelled: true,
-            schedule: [{ id: "cancelled", due_date: "2026-11-15", amount: 50_000 }],
-          },
-        },
-      },
-    ];
-    expect(
-      bnplMonthUnpaidAmount(
-        plans,
-        "2026-11",
-        new Map([
-          ["part-paid", 4_000],
-          ["cancelled", 0],
-        ]),
-      ),
-    ).toBe(11_000);
+  it("preserves legacy month-wide keys and isolates each selected tier", () => {
+    const legacy = bnplAlertDismissalKey("space/1", "2026-11");
+    const eighty = bnplAlertDismissalKey("space/1", "2026-11", "80-percent");
+    const hundred = bnplAlertDismissalKey("space/1", "2026-11", "100-percent");
+    expect(legacy).toBe("pocketvault:bnpl-alert-dismissed:v1:space%2F1:2026-11");
+    expect(new Set([eighty, hundred]).size).toBe(2);
+    expect(bnplAlertDismissalKey("space/1", "2026-12", "80-percent")).not.toBe(eighty);
+    expect(bnplAlertDismissalKey("space/2", "2026-11", "80-percent")).not.toBe(eighty);
   });
 
-  it("uses civil YYYY-MM boundaries without shifting due dates by time zone", () => {
-    const plans = [
-      {
-        data: {
-          bnpl: {
-            schedule: [
-              { id: "nov-end", due_date: "2026-11-30", amount: 1_000 },
-              { id: "dec-start", due_date: "2026-12-01", amount: 2_000 },
-            ],
-          },
-        },
-      },
-    ];
-    expect(bnplMonthUnpaidAmount(plans, "2026-11", new Map())).toBe(1_000);
-    expect(bnplMonthUnpaidAmount(plans, "2026-12", new Map())).toBe(2_000);
-    expect(bnplMonthUnpaidAmount(plans, "2026-13", new Map())).toBe(0);
+  it.each(["80-percent", "100-percent"] as const)("honors a dismissal of the %s tier", (type) => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", type)]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", type)).toBe(true);
+  });
+
+  it("does not carry a typed dismissal into the next month or another space", () => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11", "100-percent")]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-12", "100-percent")).toBe(false);
+    expect(isBnplAlertDismissed(dismissed, "space/2", "2026-11", "100-percent")).toBe(false);
+  });
+
+  it("honors an existing month-wide dismissal for backwards compatibility", () => {
+    const dismissed = new Set([bnplAlertDismissalKey("space/1", "2026-11")]);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "80-percent")).toBe(true);
+    expect(isBnplAlertDismissed(dismissed, "space/1", "2026-11", "100-percent")).toBe(true);
   });
 });

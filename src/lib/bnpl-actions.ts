@@ -69,19 +69,20 @@ export async function setBnplBudget(store: LedgerStore, mainId: string, centavos
 export async function setBnplLimits(
   store: LedgerStore,
   mainId: string,
-  input: { monthlyAllowance: number | null; maxOutstanding: number | null },
+  input: { monthlyAllowance: number | null; monthlyBudget: number | null },
 ) {
   const snap = store.getSnapshot();
   const main = requireMain(snap, mainId);
   if (!bnplEnabled(snap, mainId)) throw new Error("Enable BNPL before changing its limits.");
-  for (const value of [input.monthlyAllowance, input.maxOutstanding])
+  for (const value of [input.monthlyAllowance, input.monthlyBudget])
     if (value !== null && !validMoney(value))
       throw new Error("BNPL limits must be non-negative amounts in whole centavos.");
   const data = { ...main.data };
   if (input.monthlyAllowance === null) delete data.bnpl_monthly_allowance;
   else data.bnpl_monthly_allowance = input.monthlyAllowance;
-  if (input.maxOutstanding === null) delete data.bnpl_max_outstanding;
-  else data.bnpl_max_outstanding = input.maxOutstanding;
+  if (input.monthlyBudget === null) delete data.bnpl_budget;
+  else data.bnpl_budget = input.monthlyBudget;
+  // Legacy maximum-outstanding values are intentionally preserved but no longer read by the UI.
   await applyValidated(store, [{ kind: "space", id: main.id, space_id: main.space_id, data }]);
 }
 

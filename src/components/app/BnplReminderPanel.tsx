@@ -32,7 +32,7 @@ export function BnplReminderPanel({
 
   return (
     <Panel
-      title="Upcoming BNPL payments"
+      title="Due soon"
       action={
         <Link to="/bnpl" className="text-xs font-medium text-primary">
           View BNPL

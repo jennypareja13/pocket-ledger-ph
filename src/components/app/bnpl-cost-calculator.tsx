@@ -1,3 +1,4 @@
+import { Calculator } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Field, Select } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
@@ -57,8 +58,14 @@ export function BnplCostCalculator({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Before you buy calculator
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-w-0 flex-1 gap-1 px-1 text-xs sm:flex-none"
+        onClick={() => setOpen(true)}
+      >
+        <Calculator aria-hidden="true" /> Before you buy
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
@@ -84,6 +91,7 @@ export function BnplCostCalculator({
                     type="button"
                     size="sm"
                     variant={installments === term ? "default" : "outline"}
+                    aria-pressed={installments === term}
                     onClick={() => setInstallments(term)}
                   >
                     {term} {term === 1 ? "month" : "months"}
@@ -154,6 +162,13 @@ export function BnplCostCalculator({
                     </p>
                   </div>
                 </div>
+                {cost.lateFee > 0 && (
+                  <p className="border-t pt-3 text-sm text-muted-foreground">
+                    If you pay one installment late: about{" "}
+                    <strong>{formatPHP(cost.lateFee)}</strong> more (total{" "}
+                    {formatPHP(cost.totalRepayment + cost.lateFee)})
+                  </p>
+                )}
                 <div className="space-y-1 border-t pt-3">
                   <p className="text-xs font-medium text-muted-foreground">Installment breakdown</p>
                   <ul className="space-y-1 text-sm">

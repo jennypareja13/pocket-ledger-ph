@@ -7,7 +7,7 @@ import {
 } from "@/lib/bnpl-cost";
 
 describe("calculateBeforeBuyCost", () => {
-  it("adds a per-installment fee and an optional late fee", () => {
+  it("keeps late fees separate from repayment totals and installments", () => {
     expect(
       calculateBeforeBuyCost({
         price: 10_000,
@@ -20,10 +20,35 @@ describe("calculateBeforeBuyCost", () => {
       price: 10_000,
       feeTotal: 300,
       lateFee: 50,
-      extraCost: 350,
-      totalRepayment: 10_350,
-      installments: [3_450, 3_450, 3_450],
+      extraCost: 300,
+      totalRepayment: 10_300,
+      installments: [3_433, 3_433, 3_434],
     });
+  });
+
+  it("produces identical repayment totals with or without an estimated late fee", () => {
+    const base = calculateBeforeBuyCost({
+      price: 10_000,
+      installments: 3,
+      feeAmount: 100,
+      feeMode: "per_installment",
+    });
+    const withLateFee = calculateBeforeBuyCost({
+      price: 10_000,
+      installments: 3,
+      feeAmount: 100,
+      feeMode: "per_installment",
+      lateFee: 500,
+    });
+    expect(withLateFee).toMatchObject({
+      lateFee: 500,
+      extraCost: 300,
+      totalRepayment: 10_300,
+      installments: [3_433, 3_433, 3_434],
+    });
+    expect(withLateFee?.extraCost).toBe(base?.extraCost);
+    expect(withLateFee?.totalRepayment).toBe(base?.totalRepayment);
+    expect(withLateFee?.installments).toEqual(base?.installments);
   });
 
   it("adds a total fee and uses the existing even-split remainder rule", () => {
@@ -141,6 +166,20 @@ describe("summarizeBnplPlanCost", () => {
         allowanceOver: false,
       },
     });
+  });
+
+  it("returns no cost summary when installments total less than the purchase price", () => {
+    expect(
+      summarizeBnplPlanCost({
+        purchasePrice: 10_001,
+        installmentAmounts: [5_000, 5_000],
+        dueDates: ["2026-11-01", "2026-12-01"],
+        currentMonthDue: 0,
+        currentMonth: "2026-11",
+        budget: undefined,
+        allowance: undefined,
+      }),
+    ).toBeNull();
   });
 
   it("uses total repayment as the price when no purchase price is entered", () => {

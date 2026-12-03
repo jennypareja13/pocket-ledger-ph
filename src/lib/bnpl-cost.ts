@@ -40,8 +40,8 @@ export function calculateBeforeBuyCost(input: BeforeBuyCostInput): BeforeBuyCost
   const feeAmount = input.feeAmount ?? 0;
   const feeTotal = input.feeMode === "per_installment" ? feeAmount * input.installments : feeAmount;
   const lateFee = input.lateFee ?? 0;
-  const extraCost = feeTotal + lateFee;
-  const totalRepayment = input.price + extraCost;
+  const extraCost = feeTotal;
+  const totalRepayment = input.price + feeTotal;
   if (!validMoney(feeTotal) || !validMoney(extraCost) || !validMoney(totalRepayment)) return null;
   const extraPercentHundredths = percentHundredths(extraCost, input.price);
   if (extraPercentHundredths === null) return null;

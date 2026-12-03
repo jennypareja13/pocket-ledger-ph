@@ -6,10 +6,12 @@ import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
 import { Field, Select, Spinner } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { VaultLogo } from "@/components/app/vault-logo";
+import { useThemePreference } from "@/components/app/ThemeProvider";
 import { mainSpaces } from "@/lib/selectors";
 import { bnplEnabled } from "@/lib/bnpl-actions";
 import { getNavItems, isActiveNavItem } from "@/lib/navigation";
@@ -342,6 +344,7 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function Layout() {
+  const { theme } = useThemePreference();
   const { snap, openTx } = useApp();
   const { space } = useSpace();
   const loc = useLocation();
@@ -471,6 +474,12 @@ function Layout() {
         </SheetContent>
       </Sheet>
       <TxDialog />
+      <Toaster
+        theme={theme}
+        position="bottom-center"
+        offset={{ bottom: 24, right: 24, left: 24 }}
+        mobileOffset={{ bottom: "calc(144px + env(safe-area-inset-bottom))", right: 16, left: 16 }}
+      />
     </div>
   );
 }
