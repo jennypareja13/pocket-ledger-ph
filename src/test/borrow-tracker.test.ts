@@ -286,7 +286,7 @@ describe("Borrow accounting, reports and exports", () => {
       category_id: store.getSnapshot().categories.find((item) => item.data.name === "Food")!.id,
       entries: [{ account_id: accountId, delta: -P(2), report: "expense" }],
     });
-    const csvLines = transactionsCsv(snap(), spaceId, DATE, DATE).split("\\r\\n");
+    const csvLines = transactionsCsv(snap(), spaceId, DATE, DATE).split("\r\n");
     expect(csvLines.some((line) => line.endsWith(',""'))).toBe(true);
     const records = snap().all.map(({ _meta, ...record }) => record);
     const restored = new LedgerStore(memoryPersistence());
