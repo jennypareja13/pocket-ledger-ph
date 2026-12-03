@@ -5,6 +5,10 @@ import { bnplPaymentEntries, bnplPurchaseEntries } from "./bnpl";
 
 type TxInput = Omit<TxData, "entries">;
 
+export function isBorrowSystemCategory(system: string | undefined): boolean {
+  return system === "borrow" || system === "borrow_repaid";
+}
+
 const LOAN_ID_TYPES = new Set<TxData["type"]>([
   "lend",
   "loan_repayment",
@@ -86,7 +90,7 @@ export function buildEntries(tx: TxInput): Entry[] {
 export interface ValidationCtx {
   spaceId: string;
   accounts: LocalRecord<{ name: string }>[];
-  categories: LocalRecord<{ type: string }>[];
+  categories: LocalRecord<{ type: string; system?: string | undefined }>[];
   loans: LocalRecord<{ principal: number; module?: string | undefined }>[];
   /** Outstanding of the referenced loan, excluding the tx being edited. */
   loanOutstanding?: number | undefined;
@@ -102,6 +106,11 @@ export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
     if (tx.amount === 0) return "Adjustment cannot be zero.";
   } else if (tx.amount <= 0) return "Amount must be greater than zero.";
   if (tx.fee !== undefined && (!isInt(tx.fee) || tx.fee < 0)) return "Fee cannot be negative.";
+  const categoryFor = (id?: string) =>
+    ctx.categories.find((item) => item.id === id && item.space_id === ctx.spaceId);
+  const feeCategory = categoryFor(tx.fee_category_id);
+  if (isBorrowSystemCategory(feeCategory?.data.system))
+    return "Borrow categories can only be used for Borrow transactions, not fees.";
   const inSpace = (id?: string) =>
     ctx.accounts.some((x) => x.id === id && x.space_id === ctx.spaceId && !x.deleted);
   if (tx.type === "bnpl_purchase" || tx.type === "bnpl_payment") {
@@ -111,10 +120,10 @@ export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
     );
     if (!plan) return "Choose a BNPL plan in this space.";
     const fee = tx.fee ?? 0;
-    const cat = (id?: string) =>
-      ctx.categories.some(
-        (x) => x.id === id && x.space_id === ctx.spaceId && x.data.type === "expense",
-      );
+    const cat = (id?: string) => {
+      const category = categoryFor(id);
+      return !!category && category.data.type === "expense" && !isBorrowSystemCategory(category.data.system);
+    };
     if (tx.type === "bnpl_purchase") {
       if (fee >= tx.amount) return "Fees must be less than the total.";
       if (!cat(tx.category_id)) return "Choose an expense category.";
@@ -126,17 +135,23 @@ export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
   }
   if (!inSpace(tx.account_id)) return "Choose an account in this space.";
   if (tx.type === "income" || tx.type === "expense") {
-    const c = ctx.categories.find((x) => x.id === tx.category_id && x.space_id === ctx.spaceId);
+    const c = categoryFor(tx.category_id);
     if (!c || c.data.type !== tx.type) return `Choose an ${tx.type} category.`;
+    if (isBorrowSystemCategory(c.data.system)) {
+      const validBorrowType =
+        (c.data.system === "borrow" && tx.type === "expense") ||
+        (c.data.system === "borrow_repaid" && tx.type === "income");
+      if (!validBorrowType || typeof tx.counterparty !== "string" || !tx.counterparty.trim())
+        return "Borrow categories require a matching income/expense transaction and a counterparty.";
+    }
   }
   if (tx.type === "transfer") {
     if (!inSpace(tx.to_account_id)) return "Choose a destination account in this space.";
     if (tx.to_account_id === tx.account_id) return "Source and destination must differ.";
     if (tx.fee && tx.fee > 0) {
-      const c = ctx.categories.find(
-        (x) => x.id === tx.fee_category_id && x.space_id === ctx.spaceId,
-      );
-      if (!c || c.data.type !== "expense") return "Choose a fee expense category.";
+      const c = categoryFor(tx.fee_category_id);
+      if (!c || c.data.type !== "expense" || isBorrowSystemCategory(c.data.system))
+        return "Choose a fee expense category.";
     }
   }
   if (tx.type === "lend" || tx.type === "loan_repayment") {
