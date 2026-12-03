@@ -38,7 +38,8 @@ export async function restoreBackup(
     if (
       record.kind === "category" &&
       isPlainObject(record.data) &&
-      typeof record.data["system"] === "string"
+      typeof record.data["system"] === "string" &&
+      !categorySystems.has(record.id)
     ) {
       categorySystems.set(record.id, record.data["system"]);
     }
