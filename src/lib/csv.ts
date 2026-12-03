@@ -26,6 +26,7 @@ export function transactionsCsv(snap: Snapshot, spaceId: string, from: string, t
       "person",
       "note",
       "sync",
+      "counterparty",
     ],
   ];
   for (const t of snap.transactions.filter(
@@ -47,6 +48,7 @@ export function transactionsCsv(snap: Snapshot, spaceId: string, from: string, t
       personForTx(t, snap),
       d.note ?? "",
       t._meta.sync,
+      d.counterparty ?? "",
     ]);
   }
   const numeric = new Set([4, 5]);
