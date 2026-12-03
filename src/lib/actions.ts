@@ -183,7 +183,18 @@ export async function saveTransaction(
       : undefined,
   });
   if (err) throw new Error(err);
-  return store.save<TxData>("transaction", spaceId, { ...clean, entries: buildEntries(clean) }, id);
+  const category = snap.categories.find((item) => item.id === clean.category_id && item.space_id === spaceId);
+  const trackedBorrow = category?.data.system === "borrow" || category?.data.system === "borrow_repaid";
+  if (trackedBorrow) {
+    const counterparty = clean.counterparty?.trim().replace(/\\s+/g, " ").slice(0, 60);
+    if (!counterparty) throw new Error("Enter the person's name.");
+    clean.counterparty = counterparty;
+  } else {
+    delete clean.counterparty;
+  }
+  const entries = buildEntries(clean);
+  if (trackedBorrow) entries.forEach((entry) => { delete entry.report; });
+  return store.save<TxData>("transaction", spaceId, { ...clean, entries }, id);
 }
 
 export async function createLoan(
