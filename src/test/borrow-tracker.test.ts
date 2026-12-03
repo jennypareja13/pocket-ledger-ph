@@ -109,14 +109,7 @@ describe("category-based Borrow balances", () => {
       category("borrow", "borrow", "expense"),
       category("repaid", "borrow_repaid", "income"),
     ];
-    const ordinary = tx(
-      "normal",
-      "expense",
-      "food",
-      "Dee",
-      P(100),
-      "2026-12-01T01:00:00.000Z",
-    );
+    const ordinary = tx("normal", "expense", "food", "Dee", P(100), "2026-12-01T01:00:00.000Z");
     const deleted = {
       ...tx("deleted", "expense", "borrow", "Eve", P(100), "2026-12-01T02:00:00.000Z"),
       deleted: true,
@@ -209,21 +202,13 @@ describe("Borrow accounting, reports and exports", () => {
         })),
       },
     }));
-    expect(
-      periodTotals(spaceId, reportTagged, "2026-12", current.categories),
-    ).toMatchObject({
+    expect(periodTotals(spaceId, reportTagged, "2026-12", current.categories)).toMatchObject({
       income: 0,
       expense: 0,
       net: 0,
     });
     expect(
-      periodTotalsBetween(
-        spaceId,
-        reportTagged,
-        "2026-12-01",
-        "2026-12-31",
-        current.categories,
-      ),
+      periodTotalsBetween(spaceId, reportTagged, "2026-12-01", "2026-12-31", current.categories),
     ).toMatchObject({
       income: 0,
       expense: 0,
@@ -283,9 +268,7 @@ describe("Borrow accounting, reports and exports", () => {
     expect(count).toBe(records.length);
     expect(restored.get(oldTransaction.id)?.data).not.toHaveProperty("counterparty");
     expect(
-      restored
-        .getSnapshot()
-        .transactions.find((item) => item.data.counterparty)?.data.counterparty,
+      restored.getSnapshot().transactions.find((item) => item.data.counterparty)?.data.counterparty,
     ).toBe("Old format");
   });
 
