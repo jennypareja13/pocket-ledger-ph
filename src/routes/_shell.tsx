@@ -476,9 +476,9 @@ function Layout() {
       <TxDialog />
       <Toaster
         theme={theme}
-        position="top-right"
-        offset={{ top: 80, right: 24, bottom: 24, left: 24 }}
-        mobileOffset={{ top: 88, right: 16, bottom: 16, left: 16 }}
+        position="bottom-center"
+        offset={{ bottom: 24, right: 24, left: 24 }}
+        mobileOffset={{ bottom: "calc(144px + env(safe-area-inset-bottom))", right: 16, left: 16 }}
       />
     </div>
   );

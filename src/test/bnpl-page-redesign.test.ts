@@ -119,9 +119,20 @@ describe("BNPL page redesign boundaries", () => {
     expect(defaultMounts).toHaveLength(1);
     expect(defaultMounts[0]?.path).toBe(resolve(process.cwd(), "src/routes/_shell.tsx"));
     const shell = read("src/routes/_shell.tsx");
-    expect(shell).toContain('position="top-right"');
-    expect(shell).toContain("offset={{ top: 80");
-    expect(shell).toContain("mobileOffset={{ top: 88");
+    expect(shell).toContain('position="bottom-center"');
+    expect(shell).toContain("offset={{ bottom: 24");
+    expect(shell).toContain('mobileOffset={{ bottom: "calc(144px + env(safe-area-inset-bottom))"');
+    expect(shell).toContain('className="flex min-h-16 flex-col items-center');
+    expect(shell).toContain('className="button-primary fixed bottom-20 right-4');
+    expect(shell).toContain("size-14");
+    expect(shell).toContain("pb-[env(safe-area-inset-bottom)]");
+  });
+
+  it("source-only: warns when valid installments total less than the purchase price", () => {
+    expect(planDialog).toContain("installmentsBelowPurchasePrice");
+    expect(planDialog).toContain(
+      "The installments add up to less than the purchase price. Check the amounts.",
+    );
   });
 
   it("keeps limit save messaging, budget display, due-date labels, and draft guards accurate", () => {

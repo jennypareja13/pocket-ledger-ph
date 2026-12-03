@@ -168,6 +168,20 @@ describe("summarizeBnplPlanCost", () => {
     });
   });
 
+  it("returns no cost summary when installments total less than the purchase price", () => {
+    expect(
+      summarizeBnplPlanCost({
+        purchasePrice: 10_001,
+        installmentAmounts: [5_000, 5_000],
+        dueDates: ["2026-11-01", "2026-12-01"],
+        currentMonthDue: 0,
+        currentMonth: "2026-11",
+        budget: undefined,
+        allowance: undefined,
+      }),
+    ).toBeNull();
+  });
+
   it("uses total repayment as the price when no purchase price is entered", () => {
     expect(
       summarizeBnplPlanCost({

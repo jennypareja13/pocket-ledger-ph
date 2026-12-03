@@ -70,6 +70,12 @@ export function BnplPlanDialog({
         });
 
   const parsedPurchasePrice = purchaseTotal.trim() ? parseAmount(purchaseTotal) : undefined;
+  const hasValidInstallments = parsed.every((amount) => amount !== null && amount > 0);
+  const installmentsBelowPurchasePrice =
+    parsedPurchasePrice !== undefined &&
+    parsedPurchasePrice !== null &&
+    hasValidInstallments &&
+    total < parsedPurchasePrice;
   const planCostSummary =
     parsedPurchasePrice === null
       ? null
@@ -283,6 +289,11 @@ export function BnplPlanDialog({
             ))}
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
+          {installmentsBelowPurchasePrice && (
+            <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              The installments add up to less than the purchase price. Check the amounts.
+            </p>
+          )}
           {planCostSummary && (
             <div className="space-y-2 rounded-lg border bg-muted/20 p-3" aria-live="polite">
               <p className="text-sm font-medium">Estimated total cost</p>
