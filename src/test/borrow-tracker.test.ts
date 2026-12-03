@@ -200,7 +200,12 @@ describe("Borrow accounting, reports and exports", () => {
         ...item.data,
         entries: item.data.entries.map((entry) => ({
           ...entry,
-          report: item.data.type === "expense" ? ("expense" as const) : ("income" as const),
+          report:
+            entry.category_id === borrow.id
+              ? ("expense" as const)
+              : entry.category_id === repaid.id
+                ? ("income" as const)
+                : entry.report,
         })),
       },
     }));
