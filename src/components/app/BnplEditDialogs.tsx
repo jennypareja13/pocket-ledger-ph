@@ -75,7 +75,10 @@ export function BnplPlanEditDialog({ plan, onClose }: { plan: Loan | null; onClo
       setError(e instanceof Error ? e.message : "Could not delete plan.");
     }
   }
-  const expenseCats = categories.filter((c) => c.data.type === "expense" && !c.data.archived);
+  const expenseCats = categories.filter((c) => c.data.type === "expense" &&
+      !c.data.archived &&
+      c.data.system !== "borrow" &&
+      c.data.system !== "borrow_repaid");
   return (
     <Dialog open={!!plan} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
