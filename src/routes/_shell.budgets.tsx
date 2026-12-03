@@ -186,7 +186,10 @@ function Budgets() {
                 {categories
                   .filter(
                     (c) =>
-                      c.data.type === "expense" && !c.data.archived && c.data.system !== "borrow",
+                      c.data.type === "expense" &&
+                      !c.data.archived &&
+                      c.data.system !== "borrow" &&
+                      c.data.system !== "borrow_repaid",
                   )
                   .map((c) => (
                     <option key={c.id} value={c.id}>
