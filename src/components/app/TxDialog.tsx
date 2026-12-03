@@ -346,7 +346,7 @@ export function TxDialog() {
                 counterparty={f.counterparty}
                 amount={amount}
                 confirmed={overpayConfirmed}
-                onChange={(counterparty) => setF((current) => ({ ...current, counterparty, note: selectedCategory?.data.system === "borrow" && !current.note.trim() ? `Borrowed by ${counterparty}` : current.note }))}
+                onChange={(counterparty) => setF((current) => ({ ...current, counterparty, note: selectedCategory?.data.system === "borrow" && !current.note.trim() === "" || current.note.startsWith("Borrowed by ") ? `Borrowed by ${counterparty}` : current.note }))}
                 onConfirm={setOverpayConfirmed}
               />
             )}
