@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Field, Select } from "@/components/app/bits";
 import { Input } from "@/components/ui/input";
 import { formatPHP } from "@/lib/money";
@@ -13,6 +13,7 @@ interface Props {
   counterparty: string;
   amount: number | null;
   confirmed: boolean;
+  editTransactionId?: string;
   onChange: (value: string) => void;
   onConfirm: (value: boolean) => void;
 }
@@ -25,12 +26,20 @@ export function BorrowCounterpartyField({
   counterparty,
   amount,
   confirmed,
+  editTransactionId,
   onChange,
   onConfirm,
 }: Props) {
   const balances = useMemo(
-    () => borrowOutstandingByPerson(transactions, categories),
-    [transactions, categories],
+    () => borrowOutstandingByPerson(transactions, categories, editTransactionId),
+    [transactions, categories, editTransactionId],
+  );
+  const [personMode, setPersonMode] = useState<"existing" | "new">(() =>
+    transactions.some(
+      (tx) => !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id,
+    )
+      ? "existing"
+      : "new",
   );
   const people = useMemo(() => {
     const names = new Map<string, string>();
@@ -51,6 +60,24 @@ export function BorrowCounterpartyField({
   const options = type === "expense" ? people : balances;
   const selected = options.find((person) => person.key === normalizeCounterparty(counterparty));
   const value = selected ? selected.name : type === "expense" ? "__new__" : "";
+  const duplicateNewName =
+    type === "expense" &&
+    personMode === "new" &&
+    !!counterparty.trim() &&
+    people.some((person) => person.key === normalizeCounterparty(counterparty));
+  const repaymentOptions = [...balances];
+  if (
+    type === "income" &&
+    editTransactionId &&
+    counterparty.trim() &&
+    !repaymentOptions.some((person) => person.key === normalizeCounterparty(counterparty))
+  ) {
+    repaymentOptions.push({
+      key: normalizeCounterparty(counterparty),
+      name: counterparty.trim().replace(/\\s+/g, " "),
+      outstanding: 0,
+    });
+  }
   const selectedBalance = balances.find(
     (person) => person.key === normalizeCounterparty(counterparty),
   );
@@ -77,7 +104,7 @@ export function BorrowCounterpartyField({
           required
         >
           <option value="">Choose a person…</option>
-          {options.map((person) => (
+          {(type === "income" ? repaymentOptions : options).map((person) => (
             <option key={person.key} value={person.name}>
               {person.name}
               {type === "income"
@@ -88,7 +115,7 @@ export function BorrowCounterpartyField({
           {type === "expense" && <option value="__new__">+ New person</option>}
         </Select>
       </Field>
-      {type === "expense" && value === "__new__" && (
+      {type === "expense" && personMode === "new" && (
         <Field label="New person's name" htmlFor="borrow-counterparty">
           <Input
             id="borrow-counterparty"
