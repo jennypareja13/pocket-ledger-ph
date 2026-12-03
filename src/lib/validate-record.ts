@@ -170,7 +170,10 @@ export function validateRecord(raw: unknown, opts: { idPolicy: "uuid" | "any" })
       ])
         text(key, true);
       text("counterparty", true, 60, 1);
-      if (typeof d["counterparty"] === "string" && d["counterparty"] !== d["counterparty"].trim().replace(/\s+/g, " "))
+      if (
+        typeof d["counterparty"] === "string" &&
+        d["counterparty"] !== d["counterparty"].trim().replace(/\s+/g, " ")
+      )
         errors.push("counterparty must be trimmed and use single spaces");
       if (!Array.isArray(d["entries"]) || d["entries"].length < 1 || d["entries"].length > 20)
         errors.push("entries must be an array of 1-20 items");
