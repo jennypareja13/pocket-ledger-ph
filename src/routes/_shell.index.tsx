@@ -36,13 +36,13 @@ export const Route = createFileRoute("/_shell/")({
 
 function Dashboard() {
   const { snap, openTx } = useApp();
-  const { space, spaceId, accounts, transactions } = useSpace();
+  const { space, spaceId, accounts, categories, transactions } = useSpace();
   const [period, setPeriod] = useState<DatePeriod>("month");
   const [anchor, setAnchor] = useState(todayManila());
   if (!space || !spaceId) return null;
   const range = periodDateRange(period, anchor);
   const periodLabel = formatPeriodLabel(period, anchor);
-  const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to);
+  const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to, categories);
   const cash = spaceCash(spaceId, snap.accounts, snap.transactions);
   const managed = homeSpaceOverview(spaceId, snap.spaces);
   const isManaged = space.data.type === "managed";
