@@ -36,7 +36,11 @@ export function BorrowCounterpartyField({
   );
   const [personMode, setPersonMode] = useState<"existing" | "new">(() =>
     transactions.some(
-      (tx) => !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id,
+      (tx) =>
+        !tx.deleted &&
+        tx.data.type === "expense" &&
+        tx.data.category_id === category.id &&
+        !!tx.data.counterparty?.trim(),
     )
       ? "existing"
       : "new",
