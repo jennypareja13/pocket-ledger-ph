@@ -28,7 +28,9 @@ import { deleteLoan, saveTransaction, type TxInput } from "@/lib/actions";
 import { buildEntries } from "@/lib/ledger";
 import { centsToInput, formatPHP, parseAmount, parseSignedAmount } from "@/lib/money";
 import { todayManila } from "@/lib/dates";
-import { loanOutstanding, ordinaryLoans, repayableLoans } from "@/lib/selectors";
+import { loanOutstanding, ordinaryLoans, repayableLoans, mainSpaces } from "@/lib/selectors";
+import { BorrowCounterpartyField } from "@/components/app/BorrowCounterpartyField";
+import { borrowOutstandingByPerson, normalizeCounterparty } from "@/lib/borrow";
 import type { LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
@@ -66,19 +68,27 @@ export function TxDialog() {
     loan_id: "",
     due_date: "",
     note: "",
+    counterparty: "",
   });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [overpayConfirmed, setOverpayConfirmed] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((s) => ({ ...s, [k]: e.target.value }));
 
   const activeAccounts = accounts.filter(
     (a) => !a.data.archived || a.id === edit?.data.account_id || a.id === edit?.data.to_account_id,
   );
+  const borrowOn = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id) && space.data.modules?.borrow === true;
   const cats = (t: "income" | "expense") =>
     categories.filter(
-      (c) => c.data.type === t && (!c.data.archived || c.id === edit?.data.category_id),
+      (c) =>
+        c.data.type === t &&
+        (!c.data.archived || c.id === edit?.data.category_id) &&
+        (borrowOn || (c.data.system !== "borrow" && c.data.system !== "borrow_repaid") || c.id === edit?.data.category_id),
     );
+  const selectedCategory = categories.find((category) => category.id === f.category_id);
+  const isBorrowCategory = selectedCategory?.data.system === "borrow" || selectedCategory?.data.system === "borrow_repaid";
   const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
   const openLoans = repayableLoans(
     loans,
@@ -103,6 +113,7 @@ export function TxDialog() {
         loan_id: d.loan_id ?? "",
         due_date: loan?.data.due_date ?? "",
         note: d.note ?? "",
+        counterparty: d.counterparty ?? "",
       });
     } else {
       const p = txDialog.preset ?? {};
@@ -113,13 +124,14 @@ export function TxDialog() {
         date: todayManila(),
         amount: "",
         fee: "",
-        category_id: "",
+        category_id: p.category_id ?? "",
         fee_category_id: feeCat?.id ?? "",
         account_id: p.account_id ?? activeAccounts[0]?.id ?? "",
         to_account_id: "",
         loan_id: "",
         due_date: "",
         note: "",
+        counterparty: p.counterparty ?? "",
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,6 +153,17 @@ export function TxDialog() {
     setError(undefined);
     if (amount === null) return setError("Enter a valid amount, e.g. 1,000.00");
     if (fee === null) return setError("Enter a valid fee or leave it empty.");
+    if (isBorrowCategory) {
+      if (!f.counterparty.trim()) return setError("Enter the person's name.");
+      if (selectedCategory?.data.system === "borrow_repaid") {
+        const balance = borrowOutstandingByPerson(snap.transactions, categories).find(
+          (item) => item.key === normalizeCounterparty(f.counterparty),
+        );
+        if (!balance) return setError("Nobody owes you money right now. Record a Borrow expense first.");
+        if (amount !== null && amount > balance.outstanding && !overpayConfirmed)
+          return setError("Confirm the larger repayment before saving.");
+      }
+    }
     setBusy(true);
     try {
       if (type === "lend" && edit) {
@@ -195,6 +218,7 @@ export function TxDialog() {
             fee_category_id: type === "transfer" && fee ? f.fee_category_id : undefined,
             loan_id: edit?.data.type === "loan_repayment" ? f.loan_id || undefined : undefined,
             note: f.note,
+            counterparty: isBorrowCategory ? f.counterparty : undefined,
           },
           edit?.id,
         );
@@ -253,6 +277,7 @@ export function TxDialog() {
                     setF((current) => ({
                       ...current,
                       category_id: "",
+                      counterparty: "",
                       fee: "",
                       fee_category_id: feeCat?.id ?? "",
                     }));
@@ -299,7 +324,7 @@ export function TxDialog() {
 
             {(type === "income" || type === "expense") && (
               <Field label="Category" htmlFor="tx-cat">
-                <Select id="tx-cat" value={f.category_id} onChange={set("category_id")} required>
+                <Select id="tx-cat" value={f.category_id} onChange={(event) => { setF((current) => ({ ...current, category_id: event.target.value, counterparty: "" })); setOverpayConfirmed(false); }} required>
                   <option value="">Choose…</option>
                   {cats(type).map((c) => (
                     <option key={c.id} value={c.id}>
@@ -308,6 +333,20 @@ export function TxDialog() {
                   ))}
                 </Select>
               </Field>
+            )}
+
+            {isBorrowCategory && selectedCategory && (
+              <BorrowCounterpartyField
+                type={selectedCategory.data.system === "borrow" ? "expense" : "income"}
+                category={selectedCategory}
+                transactions={snap.transactions.filter((tx) => tx.space_id === spaceId)}
+                categories={categories}
+                counterparty={f.counterparty}
+                amount={amount}
+                confirmed={overpayConfirmed}
+                onChange={(counterparty) => setF((current) => ({ ...current, counterparty }))}
+                onConfirm={setOverpayConfirmed}
+              />
             )}
 
             <Field
