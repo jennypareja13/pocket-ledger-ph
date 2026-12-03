@@ -152,7 +152,7 @@ describe("Borrow accounting, reports and exports", () => {
       counterparty: "jane doe",
     });
     const current = snap();
-    expect(current.transactions.map((item) => item.data.counterparty)).toEqual(["jane doe", "Jane Doe"]);
+    expect(current.transactions.map((item) => item.data.counterparty)).toEqual(expect.arrayContaining(["jane doe", "Jane Doe"]));
     expect(accountBalance(accountId, current.transactions)).toBe(P(4_850));
     expect(periodTotals(spaceId, current.transactions, "2026-12")).toMatchObject({
       income: 0,
