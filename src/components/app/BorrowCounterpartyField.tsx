@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Field, Select } from "@/components/app/bits";
 import { Input } from "@/components/ui/input";
 import { formatPHP } from "@/lib/money";
-import { borrowOutstandingByPerson, normalizeCounterparty } from "@/lib/borrow";
+import { borrowOutstandingByPerson, normalizeCounterparty, type BorrowBalance } from "@/lib/borrow";
 import type { Category, Tx } from "@/lib/types";
 
 interface Props {
@@ -48,8 +48,7 @@ export function BorrowCounterpartyField({
       });
     return [...names.entries()].map(([key, name]) => ({ key, name }));
   }, [transactions, category.id]);
-  const options: { key: string; name: string; outstanding?: number }[] =
-    type === "expense" ? people : balances;
+  const options = type === "expense" ? people : balances;
   const selected = options.find((person) => person.key === normalizeCounterparty(counterparty));
   const value = selected ? selected.name : type === "expense" ? "__new__" : "";
   const selectedBalance = balances.find(
@@ -81,8 +80,8 @@ export function BorrowCounterpartyField({
           {options.map((person) => (
             <option key={person.key} value={person.name}>
               {person.name}
-              {type === "income" && person.outstanding !== undefined
-                ? ` — ${formatPHP(person.outstanding)} owed`
+              {type === "income"
+                ? ` — ${formatPHP((person as BorrowBalance).outstanding)} owed`
                 : ""}
             </option>
           ))}
