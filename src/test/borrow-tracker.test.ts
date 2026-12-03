@@ -154,6 +154,37 @@ describe("Borrow tracking toggle and category creation", () => {
     expect(tracked?.data.name).toBe("Borrow (tracked 2)");
   });
 
+  it("refuses Borrow transactions in managed spaces even if imported flags are present", async () => {
+    const store = new LedgerStore(memoryPersistence());
+    await store.load();
+    const mainId = await createSpace(store, "Personal", "personal");
+    const managedId = await createSpace(store, "Managed", "managed", mainId);
+    const accountId = await createAccount(store, managedId, "Cash", "cash", 0);
+    const managed = store.getSnapshot().spaces.find((item) => item.id === managedId);
+    if (!managed) throw new Error("Managed space was not created.");
+    await store.save(
+      "space",
+      managedId,
+      { ...managed.data, modules: { borrow: true } },
+      managedId,
+    );
+    const borrowCategory = await store.save("category", managedId, {
+      name: "Borrow",
+      type: "expense",
+      system: "borrow",
+    });
+    await expect(
+      saveTransaction(store, store.getSnapshot(), managedId, {
+        type: "expense",
+        date: DATE,
+        amount: P(10),
+        account_id: accountId,
+        category_id: borrowCategory.id,
+        counterparty: "Jane",
+      }),
+    ).rejects.toThrow("Main Space");
+  });
+
   it("refuses to enable Borrow tracking in a managed space", async () => {
     const store = new LedgerStore(memoryPersistence());
     await store.load();
@@ -270,6 +301,46 @@ describe("Borrow accounting, reports and exports", () => {
     expect(
       restored.getSnapshot().transactions.find((item) => item.data.counterparty)?.data.counterparty,
     ).toBe("Old format");
+  });
+
+  it("rejects a counterparty when a backup category ID collides with an existing ordinary category", async () => {
+    const { store, spaceId, accountId, snap } = await setup();
+    const before = structuredClone(store.all());
+    const food = snap().categories.find((item) => item.data.name === "Food");
+    if (!food) throw new Error("Food category was not created.");
+    const at = new Date().toISOString();
+    const records = [
+      {
+        id: food.id,
+        kind: "category",
+        space_id: spaceId,
+        data: { name: "Borrow", type: "expense", system: "borrow" },
+        deleted: false,
+        created_at: food.created_at,
+        updated_at: food.updated_at,
+      },
+      {
+        id: crypto.randomUUID(),
+        kind: "transaction",
+        space_id: spaceId,
+        data: {
+          type: "expense",
+          date: DATE,
+          amount: P(1),
+          account_id: accountId,
+          category_id: food.id,
+          counterparty: "Jane",
+          entries: [{ account_id: accountId, delta: -P(1), report: "expense", category_id: food.id }],
+        },
+        deleted: false,
+        created_at: at,
+        updated_at: at,
+      },
+    ];
+    await expect(
+      restoreBackup(store, { version: 1, records }, "uuid", () => true),
+    ).rejects.toThrow("Counterparty is only valid");
+    expect(store.all()).toEqual(before);
   });
 
   it("does not store counterparty on any other category", async () => {
