@@ -48,7 +48,8 @@ export function BorrowCounterpartyField({
       });
     return [...names.entries()].map(([key, name]) => ({ key, name }));
   }, [transactions, category.id]);
-  const options: { key: string; name: string; outstanding?: number }[] =\n    type === "expense" ? people : balances;
+  const options: { key: string; name: string; outstanding?: number }[] =
+    type === "expense" ? people : balances;
   const selected = options.find((person) => person.key === normalizeCounterparty(counterparty));
   const value = selected ? selected.name : type === "expense" ? "__new__" : "";
   const selectedBalance = balances.find(
