@@ -141,7 +141,12 @@ export function TxDialog() {
         categories.find((category) => category.id === d.category_id)?.data.system,
         d.counterparty ?? "",
       );
-      setAutoNote(expectedAutoNote && d.note === expectedAutoNote ? expectedAutoNote : null);
+      if (expectedAutoNote && (!d.note?.trim() || d.note === expectedAutoNote)) {
+        setF((current) => ({ ...current, note: expectedAutoNote }));
+        setAutoNote(expectedAutoNote);
+      } else {
+        setAutoNote(null);
+      }
     } else {
       const p = txDialog.preset ?? {};
       setType(
