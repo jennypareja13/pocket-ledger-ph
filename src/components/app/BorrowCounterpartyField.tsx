@@ -35,7 +35,10 @@ export function BorrowCounterpartyField({
   const people = useMemo(() => {
     const names = new Map<string, string>();
     [...transactions]
-      .filter((tx) => !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id)
+      .filter(
+        (tx) =>
+          !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id,
+      )
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .forEach((tx) => {
         const name = tx.data.counterparty?.trim().replace(/\s+/g, " ");
@@ -52,7 +55,11 @@ export function BorrowCounterpartyField({
   const selectedBalance = balances.find(
     (person) => person.key === normalizeCounterparty(counterparty),
   );
-  const over = type === "income" && !!selectedBalance && amount !== null && amount > selectedBalance.outstanding;
+  const over =
+    type === "income" &&
+    !!selectedBalance &&
+    amount !== null &&
+    amount > selectedBalance.outstanding;
 
   return (
     <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
@@ -73,7 +80,8 @@ export function BorrowCounterpartyField({
           <option value="">Choose a person…</option>
           {options.map((person) => (
             <option key={person.key} value={person.name}>
-              {person.name}{type === "income" ? ` — ${formatPHP(person.outstanding)} owed` : ""}
+              {person.name}
+              {type === "income" ? ` — ${formatPHP(person.outstanding)} owed` : ""}
             </option>
           ))}
           {type === "expense" && <option value="__new__">+ New person</option>}
@@ -113,7 +121,8 @@ export function BorrowCounterpartyField({
       )}
       {type === "expense" && (
         <p className="text-xs text-muted-foreground">
-          Lending is not an expense in your reports. To record repayment, add an Income with the category Borrow repaid and choose the same name.
+          Lending is not an expense in your reports. To record repayment, add an Income with the
+          category Borrow repaid and choose the same name.
         </p>
       )}
     </div>
