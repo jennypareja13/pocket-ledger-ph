@@ -111,6 +111,16 @@ export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
   const feeCategory = categoryFor(tx.fee_category_id);
   if (isBorrowSystemCategory(feeCategory?.data.system))
     return "Borrow categories can only be used for Borrow transactions, not fees.";
+  const transactionCategory = categoryFor(tx.category_id);
+  if (
+    isBorrowSystemCategory(transactionCategory?.data.system) &&
+    !(
+      (transactionCategory?.data.system === "borrow" && tx.type === "expense") ||
+      (transactionCategory?.data.system === "borrow_repaid" && tx.type === "income")
+    )
+  )
+    return "Borrow categories can only be used by their matching Borrow transaction type.";
+
   const inSpace = (id?: string) =>
     ctx.accounts.some((x) => x.id === id && x.space_id === ctx.spaceId && !x.deleted);
   if (tx.type === "bnpl_purchase" || tx.type === "bnpl_payment") {
