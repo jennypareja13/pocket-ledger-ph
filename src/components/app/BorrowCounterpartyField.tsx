@@ -58,19 +58,6 @@ export function BorrowCounterpartyField({
     return [...names.entries()].map(([key, name]) => ({ key, name }));
   }, [transactions, category.id]);
   const options = type === "expense" ? people : balances;
-  const repaymentOptions = [...balances];
-  if (
-    type === "income" &&
-    editTransactionId &&
-    counterparty.trim() &&
-    !repaymentOptions.some((person) => person.key === normalizeCounterparty(counterparty))
-  ) {
-    repaymentOptions.push({
-      key: normalizeCounterparty(counterparty),
-      name: counterparty.trim().replace(/\\s+/g, " "),
-      outstanding: 0,
-    });
-  }
   const selected = (type === "income" ? repaymentOptions : options).find(
     (person) => person.key === normalizeCounterparty(counterparty),
   );
