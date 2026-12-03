@@ -95,9 +95,7 @@ export function TxDialog() {
           c.id === edit?.data.category_id),
     );
   const selectedCategory = categories.find((category) => category.id === f.category_id);
-  const isBorrowCategory =
-    selectedCategory?.data.system === "borrow" ||
-    selectedCategory?.data.system === "borrow_repaid";
+  const isBorrowCategory = selectedCategory?.data.system?.startsWith("borrow") ?? false;
   const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
   const openLoans = repayableLoans(
     loans,
