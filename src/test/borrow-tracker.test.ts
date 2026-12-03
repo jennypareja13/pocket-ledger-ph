@@ -194,13 +194,31 @@ describe("Borrow accounting, reports and exports", () => {
       expect.arrayContaining(["jane doe", "Jane Doe"]),
     );
     expect(accountBalance(accountId, current.transactions)).toBe(P(4_850));
-    expect(periodTotals(spaceId, current.transactions, "2026-12")).toMatchObject({
+    const reportTagged = current.transactions.map((item) => ({
+      ...item,
+      data: {
+        ...item.data,
+        entries: item.data.entries.map((entry) => ({
+          ...entry,
+          report: item.data.type === "expense" ? ("expense" as const) : ("income" as const),
+        })),
+      },
+    }));
+    expect(
+      periodTotals(spaceId, reportTagged, "2026-12", current.categories),
+    ).toMatchObject({
       income: 0,
       expense: 0,
       net: 0,
     });
     expect(
-      periodTotalsBetween(spaceId, current.transactions, "2026-12-01", "2026-12-31"),
+      periodTotalsBetween(
+        spaceId,
+        reportTagged,
+        "2026-12-01",
+        "2026-12-31",
+        current.categories,
+      ),
     ).toMatchObject({
       income: 0,
       expense: 0,
