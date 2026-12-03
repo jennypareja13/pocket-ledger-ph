@@ -81,16 +81,23 @@ export function TxDialog() {
   const activeAccounts = accounts.filter(
     (a) => !a.data.archived || a.id === edit?.data.account_id || a.id === edit?.data.to_account_id,
   );
-  const borrowOn = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id) && space.data.modules?.borrow === true;
+  const borrowOn =
+    !!space &&
+    mainSpaces(snap.spaces).some((item) => item.id === space.id) &&
+    space.data.modules?.borrow === true;
   const cats = (t: "income" | "expense") =>
     categories.filter(
       (c) =>
         c.data.type === t &&
         (!c.data.archived || c.id === edit?.data.category_id) &&
-        (borrowOn || (c.data.system !== "borrow" && c.data.system !== "borrow_repaid") || c.id === edit?.data.category_id),
+        (borrowOn ||
+          (c.data.system !== "borrow" && c.data.system !== "borrow_repaid") ||
+          c.id === edit?.data.category_id),
     );
   const selectedCategory = categories.find((category) => category.id === f.category_id);
-  const isBorrowCategory = selectedCategory?.data.system === "borrow" || selectedCategory?.data.system === "borrow_repaid";
+  const isBorrowCategory =
+    selectedCategory?.data.system === "borrow" ||
+    selectedCategory?.data.system === "borrow_repaid";
   const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
   const openLoans = repayableLoans(
     loans,
@@ -162,7 +169,8 @@ export function TxDialog() {
         const balance = borrowOutstandingByPerson(snap.transactions, categories).find(
           (item) => item.key === normalizeCounterparty(f.counterparty),
         );
-        if (!balance) return setError("Nobody owes you money right now. Record a Borrow expense first.");
+        if (!balance)
+          return setError("Nobody owes you money right now. Record a Borrow expense first.");
         if (amount !== null && amount > balance.outstanding && !overpayConfirmed)
           return setError("Confirm the larger repayment before saving.");
       }
@@ -327,7 +335,19 @@ export function TxDialog() {
 
             {(type === "income" || type === "expense") && (
               <Field label="Category" htmlFor="tx-cat">
-                <Select id="tx-cat" value={f.category_id} onChange={(event) => { setF((current) => ({ ...current, category_id: event.target.value, counterparty: "" })); setOverpayConfirmed(false); }} required>
+                <Select
+                  id="tx-cat"
+                  value={f.category_id}
+                  onChange={(event) => {
+                    setF((current) => ({
+                      ...current,
+                      category_id: event.target.value,
+                      counterparty: "",
+                    }));
+                    setOverpayConfirmed(false);
+                  }}
+                  required
+                >
                   <option value="">Choose…</option>
                   {cats(type).map((c) => (
                     <option key={c.id} value={c.id}>
@@ -347,7 +367,17 @@ export function TxDialog() {
                 counterparty={f.counterparty}
                 amount={amount}
                 confirmed={overpayConfirmed}
-                onChange={(counterparty) => setF((current) => ({ ...current, counterparty, note: selectedCategory?.data.system === "borrow" && !current.note.trim() === "" || current.note.startsWith("Borrowed by ") ? `Borrowed by ${counterparty}` : current.note }))}
+                onChange={(counterparty) =>
+                  setF((current) => ({
+                    ...current,
+                    counterparty,
+                    note:
+                      selectedCategory?.data.system === "borrow" &&
+                      (current.note.trim() === "" || current.note.startsWith("Borrowed by "))
+                        ? `Borrowed by ${counterparty}`
+                        : current.note,
+                  }))
+                }
                 onConfirm={setOverpayConfirmed}
               />
             )}
