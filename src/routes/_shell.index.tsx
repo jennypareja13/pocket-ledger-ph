@@ -14,7 +14,7 @@ import { accountBalance, homeSpaceOverview, mainSpaces, spaceCash } from "@/lib/
 import { periodTotalsBetween } from "@/lib/period-totals";
 import { CoinStack } from "@/components/app/illustrations";
 import { borrowTrackingEnabled } from "@/lib/borrow-actions";
-import { borrowOutstandingByPerson } from "@/lib/borrow";
+import { borrowOutstandingByPerson, borrowTotalOutstanding } from "@/lib/borrow";
 
 export const Route = createFileRoute("/_shell/")({
   head: () => ({
@@ -55,7 +55,7 @@ function Dashboard() {
         snap.categories.filter((category) => category.space_id === spaceId),
       )
     : [];
-  const borrowTotal = borrowBalances.reduce((sum, person) => sum + person.outstanding, 0);
+  const borrowTotal = borrowTotalOutstanding(borrowBalances);
   const repaidCategory = snap.categories.find(
     (category) => category.space_id === spaceId && category.data.system === "borrow_repaid",
   );
