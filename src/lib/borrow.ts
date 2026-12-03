@@ -13,9 +13,7 @@ export function normalizeCounterparty(value: string): string {
 
 /** Outstanding category-based borrow balances; legacy loan records are intentionally ignored. */
 export function borrowOutstandingByPerson(txs: Tx[], categories: Category[]): BorrowBalance[] {
-  const borrowIds = new Set(
-    categories.filter((c) => c.data.system === "borrow").map((c) => c.id),
-  );
+  const borrowIds = new Set(categories.filter((c) => c.data.system === "borrow").map((c) => c.id));
   const repaidIds = new Set(
     categories.filter((c) => c.data.system === "borrow_repaid").map((c) => c.id),
   );
