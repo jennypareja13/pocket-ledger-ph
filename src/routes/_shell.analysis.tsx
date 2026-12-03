@@ -63,7 +63,7 @@ function Analysis() {
   const month = anchor.slice(0, 7);
   const prefix = period === "year" ? anchor.slice(0, 4) : month;
   const periodLabel = formatPeriodLabel(period, anchor);
-  const totals = periodTotalsBetween(spaceId, transactions, range.from, range.to);
+  const totals = periodTotalsBetween(spaceId, transactions, range.from, range.to, categories);
   const cats = [...totals.byCategory.entries()]
     .filter(([, c]) => c.type === "expense")
     .sort((a, b) => b[1].total - a[1].total)
@@ -79,7 +79,7 @@ function Analysis() {
         )
       : Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5));
   const trend = months.map((m) => {
-    const t = periodTotals(spaceId, transactions, m);
+    const t = periodTotals(spaceId, transactions, m, categories);
     return { name: formatMonth(m), income: t.income, expense: t.expense };
   });
   return (
