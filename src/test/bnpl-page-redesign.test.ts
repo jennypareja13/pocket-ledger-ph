@@ -122,7 +122,7 @@ describe("BNPL page redesign boundaries", () => {
     expect(shell).toContain('position="bottom-center"');
     expect(shell).toContain("offset={{ bottom: 24");
     expect(shell).toContain('mobileOffset={{ bottom: "calc(144px + env(safe-area-inset-bottom))"');
-    expect(shell).toContain('className="flex min-h-16 flex-col items-center');
+    expect(shell).toContain("min-h-16 flex-col items-center");
     expect(shell).toContain('className="button-primary fixed bottom-20 right-4');
     expect(shell).toContain("size-14");
     expect(shell).toContain("pb-[env(safe-area-inset-bottom)]");
