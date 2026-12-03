@@ -1,6 +1,23 @@
-import type { Account, Budget, Category, Loan, LocalRecord, Tx, Space } from "./types";
+import type { Account, Budget, Category, Entry, Loan, LocalRecord, Tx, Space } from "./types";
 
 export const live = <T extends LocalRecord>(rs: T[]) => rs.filter((r) => !r.deleted);
+
+export function excludedReportCategoryIds(categories: Category[]): Set<string> {
+  return new Set(
+    categories
+      .filter(
+        (category) => category.data.system === "borrow" || category.data.system === "borrow_repaid",
+      )
+      .map((category) => category.id),
+  );
+}
+
+export function isReportableEntry(
+  entry: Entry,
+  excludedCategoryIds: ReadonlySet<string>,
+): entry is Entry & { report: "income" | "expense" } {
+  return !!entry.report && !(entry.category_id && excludedCategoryIds.has(entry.category_id));
+}
 
 export function accountBalance(accountId: string, txs: Tx[]): number {
   let s = 0;
@@ -43,12 +60,18 @@ export interface PeriodTotals {
 }
 
 /** Income/expense for a space in a period prefix ("2026" or "2026-10"). Only `report` entries count. */
-export function periodTotals(spaceId: string, txs: Tx[], prefix: string): PeriodTotals {
+export function periodTotals(
+  spaceId: string,
+  txs: Tx[],
+  prefix: string,
+  categories: Category[] = [],
+): PeriodTotals {
+  const excludedCategoryIds = excludedReportCategoryIds(categories);
   const r: PeriodTotals = { income: 0, expense: 0, net: 0, byCategory: new Map() };
   for (const t of txs) {
     if (t.deleted || t.space_id !== spaceId || !t.data.date.startsWith(prefix)) continue;
     for (const e of t.data.entries) {
-      if (!e.report) continue;
+      if (!isReportableEntry(e, excludedCategoryIds)) continue;
       const amt = Math.abs(e.delta);
       if (e.report === "income") r.income += amt;
       else r.expense += amt;
@@ -69,12 +92,13 @@ export function budgetRows(
   budgets: Budget[],
   txs: Tx[],
 ) {
-  const totals = periodTotals(spaceId, txs, month);
+  const totals = periodTotals(spaceId, txs, month, categories);
   return live(categories)
     .filter(
       (c) =>
         c.space_id === spaceId &&
         c.data.type === "expense" &&
+        c.data.system !== "borrow" &&
         live(budgets).some(
           (b) => b.space_id === spaceId && b.data.month === month && b.data.category_id === c.id,
         ),

@@ -11,7 +11,7 @@ describe("Analysis period verification", () => {
   it("uses the selected period range for totals and expense shares", () => {
     expect(analysisSource).toContain("const range = periodDateRange(period, anchor)");
     expect(analysisSource).toContain(
-      "periodTotalsBetween(spaceId, transactions, range.from, range.to)",
+      "periodTotalsBetween(spaceId, transactions, range.from, range.to, categories)",
     );
     expect(analysisSource).toContain("[...totals.byCategory.entries()]");
     expect(analysisSource).toContain('filter(([, c]) => c.type === "expense")');
@@ -24,7 +24,7 @@ describe("Analysis period verification", () => {
   });
 
   it("keeps monthly trend bars independent of day and week filters with the explanatory note", () => {
-    expect(analysisSource).toContain("periodTotals(spaceId, transactions, m)");
+    expect(analysisSource).toContain("periodTotals(spaceId, transactions, m, categories)");
     expect(analysisSource).toContain(
       "Bars show whole months. They don't change with the day or week filter.",
     );

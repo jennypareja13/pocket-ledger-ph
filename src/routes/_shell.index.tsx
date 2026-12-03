@@ -10,9 +10,11 @@ import { PeriodFilter } from "@/components/app/PeriodFilter";
 import { APP_NAME } from "@/lib/config";
 import { formatPeriodLabel, periodDateRange, todayManila, type DatePeriod } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
-import { accountBalance, homeSpaceOverview, spaceCash } from "@/lib/selectors";
+import { accountBalance, homeSpaceOverview, mainSpaces, spaceCash } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
 import { CoinStack } from "@/components/app/illustrations";
+import { borrowTrackingEnabled } from "@/lib/borrow-actions";
+import { borrowOutstandingByPerson, borrowTotalOutstanding } from "@/lib/borrow";
 
 export const Route = createFileRoute("/_shell/")({
   head: () => ({
@@ -34,17 +36,29 @@ export const Route = createFileRoute("/_shell/")({
 
 function Dashboard() {
   const { snap, openTx } = useApp();
-  const { space, spaceId, accounts, transactions } = useSpace();
+  const { space, spaceId, accounts, categories, transactions } = useSpace();
   const [period, setPeriod] = useState<DatePeriod>("month");
   const [anchor, setAnchor] = useState(todayManila());
   if (!space || !spaceId) return null;
   const range = periodDateRange(period, anchor);
   const periodLabel = formatPeriodLabel(period, anchor);
-  const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to);
+  const t = periodTotalsBetween(spaceId, snap.transactions, range.from, range.to, categories);
   const cash = spaceCash(spaceId, snap.accounts, snap.transactions);
   const managed = homeSpaceOverview(spaceId, snap.spaces);
   const isManaged = space.data.type === "managed";
   const activeAccounts = accounts.filter((a) => !a.data.archived);
+  const isMainSpace = mainSpaces(snap.spaces).some((item) => item.id === spaceId);
+  const borrowOn = isMainSpace && borrowTrackingEnabled(snap, spaceId);
+  const borrowBalances = borrowOn
+    ? borrowOutstandingByPerson(
+        transactions,
+        snap.categories.filter((category) => category.space_id === spaceId),
+      )
+    : [];
+  const borrowTotal = borrowTotalOutstanding(borrowBalances);
+  const repaidCategory = snap.categories.find(
+    (category) => category.space_id === spaceId && category.data.system === "borrow_repaid",
+  );
 
   return (
     <>
@@ -124,6 +138,45 @@ function Dashboard() {
           />
         </div>
       </div>
+
+      {borrowOn && (
+        <Panel title="Money borrowed" className="mt-4">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <span className="text-sm text-muted-foreground">Total still owed</span>
+            <span className="num text-xl font-semibold">{formatPHP(borrowTotal)}</span>
+          </div>
+          {borrowBalances.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nobody owes you money.</p>
+          ) : (
+            <ul className="divide-y">
+              {borrowBalances.map((person) => (
+                <li key={person.key}>
+                  <button
+                    type="button"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:text-primary"
+                    onClick={() =>
+                      repaidCategory &&
+                      openTx({
+                        preset: {
+                          type: "income",
+                          category_id: repaidCategory.id,
+                          counterparty: person.name,
+                        },
+                      })
+                    }
+                  >
+                    <span>{person.name}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="num font-semibold">{formatPHP(person.outstanding)}</span>
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
 
       {managed.length > 0 && (
         <Panel title="Managed funds - held for others" className="mt-4">

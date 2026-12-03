@@ -1,4 +1,4 @@
-export const PRIVACY_NOTICE_VERSION = "2026-11-v2";
+export const PRIVACY_NOTICE_VERSION = "2026-12-v3";
 export const PRIVACY_NOTICE_TITLE = "PocketVault Privacy Notice";
 export const LOCAL_PRIVACY_CONSENT_VERSION_KEY = "pv-privacy-consent-version";
 export const LOCAL_PRIVACY_CONSENT_AT_KEY = "pv-privacy-consent-at";
@@ -7,7 +7,7 @@ Version: ${PRIVACY_NOTICE_VERSION}
 
 PocketVault is an app developed by Jenny Pareja as part of a BSBA Marketing Management thesis at Cebu Technological University, Main Campus, Cebu City. The thesis studies Buy Now, Pay Later (BNPL) use and financial strain. The thesis survey is finished. PocketVault is still being improved based on its results.
 
-What we store: To make the app work, PocketVault stores your account email and display name, and the transactions, accounts, budgets, and BNPL entries you type in.
+What we store: To make the app work, PocketVault stores your account email and display name, and the transactions, accounts, budgets, and BNPL entries you type in. If you turn on Borrow tracking, it also stores the names you type for people who borrow from you.
 
 How we use it: We use your entries only to make the app work for you. We do not sell your data. If we ever want to use your data for something new, such as research or marketing, we will tell you first and ask for your consent again.
 

@@ -28,7 +28,15 @@ import { deleteLoan, saveTransaction, type TxInput } from "@/lib/actions";
 import { buildEntries } from "@/lib/ledger";
 import { centsToInput, formatPHP, parseAmount, parseSignedAmount } from "@/lib/money";
 import { todayManila } from "@/lib/dates";
-import { loanOutstanding, ordinaryLoans, repayableLoans } from "@/lib/selectors";
+import { loanOutstanding, ordinaryLoans, repayableLoans, mainSpaces } from "@/lib/selectors";
+import { BorrowCounterpartyField } from "@/components/app/BorrowCounterpartyField";
+import {
+  borrowAutoNote,
+  borrowOutstandingByPerson,
+  clearBorrowAutoNote,
+  nextBorrowPersonNote,
+  normalizeCounterparty,
+} from "@/lib/borrow";
 import type { LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
@@ -66,20 +74,43 @@ export function TxDialog() {
     loan_id: "",
     due_date: "",
     note: "",
+    counterparty: "",
   });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+  const [overpayConfirmed, setOverpayConfirmed] = useState(false);
+  const [autoNote, setAutoNote] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    if (k === "amount") setOverpayConfirmed(false);
     setF((s) => ({ ...s, [k]: e.target.value }));
+  };
 
   const activeAccounts = accounts.filter(
     (a) => !a.data.archived || a.id === edit?.data.account_id || a.id === edit?.data.to_account_id,
   );
+  const borrowOn =
+    !!space &&
+    mainSpaces(snap.spaces).some((item) => item.id === space.id) &&
+    space.data.modules?.borrow === true;
   const cats = (t: "income" | "expense") =>
     categories.filter(
-      (c) => c.data.type === t && (!c.data.archived || c.id === edit?.data.category_id),
+      (c) =>
+        c.data.type === t &&
+        (!c.data.archived || c.id === edit?.data.category_id) &&
+        (borrowOn ||
+          (c.data.system !== "borrow" && c.data.system !== "borrow_repaid") ||
+          c.id === edit?.data.category_id),
     );
-  const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
+  const selectedCategory = categories.find((category) => category.id === f.category_id);
+  const isBorrowCategory = selectedCategory?.data.system?.startsWith("borrow") ?? false;
+  const feeCats = categories.filter(
+    (category) =>
+      category.data.type === "expense" &&
+      !category.data.archived &&
+      category.data.system !== "borrow" &&
+      category.data.system !== "borrow_repaid",
+  );
+  const feeCat = feeCats.find((category) => category.data.system === "fee") ?? feeCats[0];
   const openLoans = repayableLoans(
     loans,
     snap.transactions,
@@ -88,6 +119,7 @@ export function TxDialog() {
   useEffect(() => {
     if (!txDialog.open) return;
     setError(undefined);
+    setOverpayConfirmed(false);
     if (edit) {
       const d = edit.data;
       const loan = ordinaryLoans(loans).find((l) => l.id === d.loan_id);
@@ -103,7 +135,18 @@ export function TxDialog() {
         loan_id: d.loan_id ?? "",
         due_date: loan?.data.due_date ?? "",
         note: d.note ?? "",
+        counterparty: d.counterparty ?? "",
       });
+      const expectedAutoNote = borrowAutoNote(
+        categories.find((category) => category.id === d.category_id)?.data.system,
+        d.counterparty ?? "",
+      );
+      if (expectedAutoNote && (!d.note?.trim() || d.note === expectedAutoNote)) {
+        setF((current) => ({ ...current, note: expectedAutoNote }));
+        setAutoNote(expectedAutoNote);
+      } else {
+        setAutoNote(null);
+      }
     } else {
       const p = txDialog.preset ?? {};
       setType(
@@ -113,14 +156,21 @@ export function TxDialog() {
         date: todayManila(),
         amount: "",
         fee: "",
-        category_id: "",
+        category_id: p.category_id ?? "",
         fee_category_id: feeCat?.id ?? "",
         account_id: p.account_id ?? activeAccounts[0]?.id ?? "",
         to_account_id: "",
         loan_id: "",
         due_date: "",
         note: "",
+        counterparty: p.counterparty ?? "",
       });
+      const presetAutoNote = borrowAutoNote(
+        categories.find((category) => category.id === p.category_id)?.data.system,
+        p.counterparty ?? "",
+      );
+      setAutoNote(presetAutoNote || null);
+      if (presetAutoNote) setF((current) => ({ ...current, note: presetAutoNote }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [txDialog.open, edit?.id]);
@@ -141,6 +191,18 @@ export function TxDialog() {
     setError(undefined);
     if (amount === null) return setError("Enter a valid amount, e.g. 1,000.00");
     if (fee === null) return setError("Enter a valid fee or leave it empty.");
+    if (isBorrowCategory) {
+      if (!f.counterparty.trim()) return setError("Enter the person's name.");
+      if (selectedCategory?.data.system === "borrow_repaid") {
+        const balance = borrowOutstandingByPerson(snap.transactions, categories, edit?.id).find(
+          (item) => item.key === normalizeCounterparty(f.counterparty),
+        );
+        if (!balance)
+          return setError("Nobody owes you money right now. Record a Borrow expense first.");
+        if (amount !== null && amount > balance.outstanding && !overpayConfirmed)
+          return setError("Confirm the larger repayment before saving.");
+      }
+    }
     setBusy(true);
     try {
       if (type === "lend" && edit) {
@@ -195,6 +257,7 @@ export function TxDialog() {
             fee_category_id: type === "transfer" && fee ? f.fee_category_id : undefined,
             loan_id: edit?.data.type === "loan_repayment" ? f.loan_id || undefined : undefined,
             note: f.note,
+            counterparty: isBorrowCategory ? f.counterparty : undefined,
           },
           edit?.id,
         );
@@ -250,12 +313,16 @@ export function TxDialog() {
                   aria-selected={type === t.value}
                   onClick={() => {
                     setType(t.value);
+                    setOverpayConfirmed(false);
                     setF((current) => ({
                       ...current,
                       category_id: "",
+                      counterparty: "",
+                      note: clearBorrowAutoNote(current.note, autoNote),
                       fee: "",
                       fee_category_id: feeCat?.id ?? "",
                     }));
+                    setAutoNote(null);
                   }}
                   className={cn(
                     "min-h-11 rounded-md px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
@@ -299,7 +366,21 @@ export function TxDialog() {
 
             {(type === "income" || type === "expense") && (
               <Field label="Category" htmlFor="tx-cat">
-                <Select id="tx-cat" value={f.category_id} onChange={set("category_id")} required>
+                <Select
+                  id="tx-cat"
+                  value={f.category_id}
+                  onChange={(event) => {
+                    setF((current) => ({
+                      ...current,
+                      category_id: event.target.value,
+                      counterparty: "",
+                      note: autoNote && current.note === autoNote ? "" : current.note,
+                    }));
+                    setOverpayConfirmed(false);
+                    setAutoNote(null);
+                  }}
+                  required
+                >
                   <option value="">Choose…</option>
                   {cats(type).map((c) => (
                     <option key={c.id} value={c.id}>
@@ -308,6 +389,29 @@ export function TxDialog() {
                   ))}
                 </Select>
               </Field>
+            )}
+
+            {isBorrowCategory && selectedCategory && (
+              <BorrowCounterpartyField
+                type={selectedCategory.data.system === "borrow" ? "expense" : "income"}
+                category={selectedCategory}
+                transactions={snap.transactions.filter((tx) => tx.space_id === spaceId)}
+                categories={categories}
+                counterparty={f.counterparty}
+                amount={amount}
+                confirmed={overpayConfirmed}
+                editTransactionId={edit?.id}
+                onChange={(counterparty) => {
+                  const nextAutoNote = borrowAutoNote(selectedCategory?.data.system, counterparty);
+                  setF((current) => ({
+                    ...current,
+                    counterparty,
+                    note: nextBorrowPersonNote(current.note, autoNote, nextAutoNote),
+                  }));
+                  setAutoNote(nextAutoNote || null);
+                }}
+                onConfirm={setOverpayConfirmed}
+              />
             )}
 
             <Field
@@ -369,7 +473,7 @@ export function TxDialog() {
                       value={f.fee_category_id}
                       onChange={set("fee_category_id")}
                     >
-                      {cats("expense").map((c) => (
+                      {feeCats.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.data.name}
                         </option>
@@ -417,7 +521,15 @@ export function TxDialog() {
             )}
 
             <Field label="Note (optional)" htmlFor="tx-note">
-              <Textarea id="tx-note" rows={2} value={f.note} onChange={set("note")} />
+              <Textarea
+                id="tx-note"
+                rows={2}
+                value={f.note}
+                onChange={(event) => {
+                  setAutoNote(null);
+                  set("note")(event);
+                }}
+              />
             </Field>
 
             {error && (

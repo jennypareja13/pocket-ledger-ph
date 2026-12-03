@@ -7,7 +7,7 @@ import {
   type Installment,
 } from "./bnpl";
 import { isValidDate } from "./dates";
-import { buildEntries } from "./ledger";
+import { buildEntries, isBorrowSystemCategory } from "./ledger";
 import { MAX_CENTAVOS } from "./money";
 import { bnplPaidAmounts, bnplPaidIds, mainSpaces } from "./selectors";
 import type { Change, LedgerStore, Snapshot } from "./store";
@@ -91,6 +91,7 @@ function feeCategory(snap: Snapshot, mainId: string, changes: Change[]): string 
     (category) =>
       category.space_id === mainId &&
       category.data.type === "expense" &&
+      !isBorrowSystemCategory(category.data.system) &&
       !category.data.archived &&
       category.data.name === feeName,
   );
@@ -129,6 +130,7 @@ export async function createPlan(store: LedgerStore, mainId: string, input: Crea
         category.id === input.categoryId &&
         category.space_id === mainId &&
         category.data.type === "expense" &&
+        !isBorrowSystemCategory(category.data.system) &&
         !category.data.archived,
     )
   )
@@ -358,6 +360,7 @@ export async function updatePlanDetails(
         category.id === input.categoryId &&
         category.space_id === mainId &&
         category.data.type === "expense" &&
+        !isBorrowSystemCategory(category.data.system) &&
         !category.data.archived,
     )
   )

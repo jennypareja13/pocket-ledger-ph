@@ -68,8 +68,10 @@ export function describeTx(t: Tx, s: Snapshot): string {
   };
   switch (t.data.type) {
     case "income":
-    case "expense":
-      return cat(t.data.category_id);
+    case "expense": {
+      const category = cat(t.data.category_id);
+      return t.data.counterparty ? `${category} · ${t.data.counterparty}` : category;
+    }
     case "transfer":
       return `${acc(t.data.account_id)} → ${acc(t.data.to_account_id)}`;
     case "lend":

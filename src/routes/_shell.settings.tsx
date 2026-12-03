@@ -14,6 +14,7 @@ import type { Quarantine } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { useThemePreference } from "@/components/app/ThemeProvider";
 import { bnplEnabled, toggleBnpl } from "@/lib/bnpl-actions";
+import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { mainSpaces } from "@/lib/selectors";
 
 export const Route = createFileRoute("/_shell/settings")({
@@ -40,6 +41,8 @@ function Settings() {
   const isMainSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
   const bnplOn = isMainSpace && !!space && bnplEnabled(snap, space.id);
   const [bnplBusy, setBnplBusy] = useState(false);
+  const borrowOn = isMainSpace && !!space && borrowTrackingEnabled(snap, space.id);
+  const [borrowBusy, setBorrowBusy] = useState(false);
 
   async function changeBnpl(enabled: boolean) {
     if (!store || !space || !isMainSpace) return;
@@ -55,6 +58,23 @@ function Settings() {
       toast.error(error instanceof Error ? error.message : "Could not update BNPL settings.");
     } finally {
       setBnplBusy(false);
+    }
+  }
+
+  async function changeBorrow(enabled: boolean) {
+    if (!store || !space || !isMainSpace) return;
+    setBorrowBusy(true);
+    try {
+      await toggleBorrowTracking(store, space.id, enabled);
+      toast.success(
+        enabled
+          ? "Borrow tracking enabled."
+          : "Borrow tracking disabled. Your existing records are preserved.",
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update Borrow settings.");
+    } finally {
+      setBorrowBusy(false);
     }
   }
 
@@ -155,6 +175,29 @@ function Settings() {
             </Button>
           </div>
         </Panel>
+        {isMainSpace && space && (
+          <Panel title="Borrow tracking">
+            <label htmlFor="borrow-tracking-enabled" className="flex items-start gap-3 text-sm">
+              <input
+                id="borrow-tracking-enabled"
+                type="checkbox"
+                className="mt-1 size-4 accent-primary"
+                checked={borrowOn}
+                disabled={borrowBusy}
+                onChange={(event) => changeBorrow(event.target.checked)}
+              />
+              <span>
+                <span className="font-medium">Enable Borrow tracking</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  Track money you lend to other people. To record a loan, add an Expense with the
+                  category Borrow and choose or type the person's name. When they pay you back, add
+                  an Income with the category Borrow repaid and choose their name. Borrowed money is
+                  not counted in your income, expenses, budgets or analysis.
+                </span>
+              </span>
+            </label>
+          </Panel>
+        )}
         {isMainSpace && space && (
           <Panel title="BNPL tracking">
             <label htmlFor="bnpl-tracking-enabled" className="flex items-start gap-3 text-sm">
