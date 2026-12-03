@@ -194,7 +194,7 @@ export async function saveTransaction(
     const editingBorrow = previousCategory?.data.system === "borrow" || previousCategory?.data.system === "borrow_repaid";
     if (space?.data.modules?.borrow !== true && !editingBorrow)
       throw new Error("Enable Borrow tracking before recording a Borrow transaction.");
-    const counterparty = clean.counterparty?.trim().replace(/\\s+/g, " ");
+    const counterparty = clean.counterparty?.trim().replace(/\s+/g, " ");
     if (!counterparty) throw new Error("Enter the person's name.");
     if (counterparty.length > 60) throw new Error("The person's name must be 60 characters or fewer.");
     clean.counterparty = counterparty;
