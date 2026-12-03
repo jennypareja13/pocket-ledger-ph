@@ -12,7 +12,10 @@ export function excludedReportCategoryIds(categories: Category[]): Set<string> {
   );
 }
 
-export function isReportableEntry(entry: Entry, excludedCategoryIds: ReadonlySet<string>): boolean {
+export function isReportableEntry(
+  entry: Entry,
+  excludedCategoryIds: ReadonlySet<string>,
+): entry is Entry & { report: "income" | "expense" } {
   return !!entry.report && !(entry.category_id && excludedCategoryIds.has(entry.category_id));
 }
 
