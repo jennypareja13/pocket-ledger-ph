@@ -14,6 +14,7 @@ import type { Quarantine } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { useThemePreference } from "@/components/app/ThemeProvider";
 import { bnplEnabled, toggleBnpl } from "@/lib/bnpl-actions";
+import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { mainSpaces } from "@/lib/selectors";
 
 export const Route = createFileRoute("/_shell/settings")({
@@ -40,6 +41,8 @@ function Settings() {
   const isMainSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
   const bnplOn = isMainSpace && !!space && bnplEnabled(snap, space.id);
   const [bnplBusy, setBnplBusy] = useState(false);
+  const borrowOn = isMainSpace && !!space && borrowTrackingEnabled(snap, space.id);
+  const [borrowBusy, setBorrowBusy] = useState(false);
 
   async function changeBnpl(enabled: boolean) {
     if (!store || !space || !isMainSpace) return;
