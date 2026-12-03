@@ -144,7 +144,7 @@ describe("Borrow counterparty fields", () => {
     fireEvent.change(screen.getByLabelText("Who borrowed?"), { target: { value: "__new__" } });
     fireEvent.change(screen.getByLabelText("New person's name"), { target: { value: "Ana" } });
     expect(screen.getByLabelText("New person's name")).toBeInTheDocument();
-    expect(screen.getByText("This name already exists; their balance will be combined")).toBeInTheDocument();
+    expect(screen.getByText(/This name already exists; their balance will be combined/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("New person's name"), { target: { value: "Anabel" } });
     expect(screen.getByLabelText("New person's name")).toHaveValue("Anabel");
   });
