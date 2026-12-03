@@ -523,9 +523,7 @@ describe("Borrow edit calculations and Home total", () => {
       P(100),
       "2026-12-01T01:00:00.000Z",
     );
-    const repayment = tx(
-      "repayment", "income", "repaid", "Ana", P(30), "2026-12-01T02:00:00.000Z",
-    );
+    const repayment = tx("repayment", "income", "repaid", "Ana", P(30), "2026-12-01T02:00:00.000Z");
     const editedExpense = tx(
       "edited-expense",
       "expense",
