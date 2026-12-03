@@ -33,15 +33,13 @@ export async function restoreBackup(
     throw new Error(
       `${failed} record(s) failed validation. Nothing imported.\n${reasons.join("\n")}`,
     );
-  const categorySystems = new Map<string, string>();
+  const categorySystems = new Map<string, string | undefined>();
   for (const record of [...store.all(), ...valid]) {
-    if (
-      record.kind === "category" &&
-      isPlainObject(record.data) &&
-      typeof record.data["system"] === "string" &&
-      !categorySystems.has(record.id)
-    ) {
-      categorySystems.set(record.id, record.data["system"]);
+    if (record.kind === "category" && isPlainObject(record.data) && !categorySystems.has(record.id)) {
+      categorySystems.set(
+        record.id,
+        typeof record.data["system"] === "string" ? record.data["system"] : undefined,
+      );
     }
   }
   for (const record of valid) {
