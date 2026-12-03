@@ -1,5 +1,9 @@
 import { isValidDate } from "./dates";
-import { excludedReportCategoryIds, isReportableEntry, type PeriodTotals } from "./selectors";
+import {
+  excludedReportCategoryIds,
+  isReportableEntry,
+  type PeriodTotals,
+} from "./selectors";
 import type { Category, Tx } from "./types";
 
 /** Aggregate reportable income and expense entries in an inclusive date range. */
