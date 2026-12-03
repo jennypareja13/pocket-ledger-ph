@@ -91,7 +91,7 @@ export function validateRecord(raw: unknown, opts: { idPolicy: "uuid" | "any" })
       if (d["modules"] !== undefined) {
         if (!isPlainObject(d["modules"])) errors.push("modules must be an object");
         else
-          for (const key of ["bnpl"])
+          for (const key of ["bnpl", "borrow"])
             if (d["modules"][key] !== undefined && typeof d["modules"][key] !== "boolean")
               errors.push(`modules.${key} must be a boolean`);
       }
@@ -105,7 +105,7 @@ export function validateRecord(raw: unknown, opts: { idPolicy: "uuid" | "any" })
       text("name", false, 1000, 1);
       choice("type", ["income", "expense"]);
       bool("archived");
-      choice("system", ["fee"], true);
+      choice("system", ["fee", "borrow", "borrow_repaid"], true);
       break;
     case "borrower":
       text("name", false, 1000);
@@ -169,6 +169,7 @@ export function validateRecord(raw: unknown, opts: { idPolicy: "uuid" | "any" })
         "payment_group_id",
       ])
         text(key, true);
+      text("counterparty", true, 60);
       if (!Array.isArray(d["entries"]) || d["entries"].length < 1 || d["entries"].length > 20)
         errors.push("entries must be an array of 1-20 items");
       else
