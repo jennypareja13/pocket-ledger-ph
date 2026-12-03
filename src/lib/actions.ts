@@ -183,26 +183,35 @@ export async function saveTransaction(
       : undefined,
   });
   if (err) throw new Error(err);
-  const category = snap.categories.find((item) => item.id === clean.category_id && item.space_id === spaceId);
-  const trackedBorrow = category?.data.system === "borrow" || category?.data.system === "borrow_repaid";
+  const category = snap.categories.find(
+    (item) => item.id === clean.category_id && item.space_id === spaceId,
+  );
+  const trackedBorrow =
+    category?.data.system === "borrow" || category?.data.system === "borrow_repaid";
   if (trackedBorrow) {
     const space = snap.spaces.find((item) => item.id === spaceId);
     const previous = id ? snap.transactions.find((item) => item.id === id) : undefined;
     const previousCategory = previous
       ? snap.categories.find((item) => item.id === previous.data.category_id)
       : undefined;
-    const editingBorrow = previousCategory?.data.system === "borrow" || previousCategory?.data.system === "borrow_repaid";
+    const editingBorrow =
+      previousCategory?.data.system === "borrow" ||
+      previousCategory?.data.system === "borrow_repaid";
     if (space?.data.modules?.borrow !== true && !editingBorrow)
       throw new Error("Enable Borrow tracking before recording a Borrow transaction.");
     const counterparty = clean.counterparty?.trim().replace(/\s+/g, " ");
     if (!counterparty) throw new Error("Enter the person's name.");
-    if (counterparty.length > 60) throw new Error("The person's name must be 60 characters or fewer.");
+    if (counterparty.length > 60)
+      throw new Error("The person's name must be 60 characters or fewer.");
     clean.counterparty = counterparty;
   } else {
     delete clean.counterparty;
   }
   const entries = buildEntries(clean);
-  if (trackedBorrow) entries.forEach((entry) => { delete entry.report; });
+  if (trackedBorrow)
+    entries.forEach((entry) => {
+      delete entry.report;
+    });
   return store.save<TxData>("transaction", spaceId, { ...clean, entries }, id);
 }
 
