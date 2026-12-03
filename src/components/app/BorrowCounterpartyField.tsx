@@ -66,7 +66,7 @@ export function BorrowCounterpartyField({
   ) {
     repaymentOptions.push({
       key: normalizeCounterparty(counterparty),
-      name: counterparty.trim().replace(/\\s+/g, " "),
+      name: counterparty.trim().replace(/\s+/g, " "),
       outstanding: 0,
     });
   }
