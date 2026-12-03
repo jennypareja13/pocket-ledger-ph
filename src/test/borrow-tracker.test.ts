@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { borrowOutstandingByPerson, normalizeCounterparty } from "@/lib/borrow";
 import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { createAccount, createSpace, saveTransaction } from "@/lib/actions";
+import { createPlan, markInstallmentPaid, recordPlatformPayment } from "@/lib/bnpl-actions";
+import { saveCustomBudget } from "@/lib/module-actions";
 import { accountBalance, budgetRows, periodTotals } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
 import { transactionsCsv } from "@/lib/csv";
@@ -213,6 +215,12 @@ describe("Borrow accounting, reports and exports", () => {
       expect.arrayContaining(["jane doe", "Jane Doe"]),
     );
     expect(accountBalance(accountId, current.transactions)).toBe(P(4_850));
+    expect(current.transactions.every((item) => item.data.entries.every((entry) => entry.report === undefined))).toBe(true);
+    expect(periodTotals(spaceId, current.transactions, "2026-12", current.categories)).toMatchObject({
+      income: 0,
+      expense: 0,
+      net: 0,
+    });
     const reportTagged = current.transactions.map((item) => ({
       ...item,
       data: {
@@ -356,9 +364,20 @@ describe("Borrow accounting, reports and exports", () => {
     expect(saved.data).not.toHaveProperty("counterparty");
   });
 
-  it("blocks creating new Borrow records when tracking is disabled", async () => {
+  it("blocks new Borrow records when tracking is disabled but preserves existing records and balances", async () => {
     const { store, spaceId, accountId, borrow, snap } = await setup();
+    const existing = await saveTransaction(store, snap(), spaceId, {
+      type: "expense",
+      date: DATE,
+      amount: P(25),
+      account_id: accountId,
+      category_id: borrow.id,
+      counterparty: "Existing person",
+    });
+    const balanceBeforeDisable = accountBalance(accountId, snap().transactions);
     await toggleBorrowTracking(store, spaceId, false);
+    expect(snap().transactions.some((item) => item.id === existing.id)).toBe(true);
+    expect(accountBalance(accountId, snap().transactions)).toBe(balanceBeforeDisable);
     await expect(
       saveTransaction(store, snap(), spaceId, {
         type: "expense",
@@ -370,4 +389,82 @@ describe("Borrow accounting, reports and exports", () => {
       }),
     ).rejects.toThrow("Enable Borrow tracking");
   });
+
+describe("Borrow category boundaries", () => {
+  it("rejects Borrow categories for transfer fees and custom budgets", async () => {
+    const { store, spaceId, accountId, borrow, snap } = await setup();
+    const destination = await createAccount(store, spaceId, "Other cash", "cash", 0);
+    await expect(
+      saveTransaction(store, snap(), spaceId, {
+        type: "transfer",
+        date: DATE,
+        amount: P(10),
+        fee: P(1),
+        account_id: accountId,
+        to_account_id: destination,
+        fee_category_id: borrow.id,
+      }),
+    ).rejects.toThrow("Borrow categories");
+    await expect(
+      saveCustomBudget(store, spaceId, borrow.id, "", "2026-12", P(100)),
+    ).rejects.toThrow("Borrow categories");
+  });
+
+  it("rejects a Borrow category as a BNPL purchase category", async () => {
+    const { store, spaceId, borrow } = await setup();
+    await expect(
+      createPlan(store, spaceId, {
+        description: "Test purchase",
+        provider: "Provider",
+        purchaseDate: DATE,
+        categoryId: borrow.id,
+        schedule: [{ id: "installment-1", due_date: "2027-01-02", amount: P(100) }],
+      }),
+    ).rejects.toThrow("Choose an expense category");
+  });
+
+  it("does not reuse a Borrow category named as the BNPL fee category", async () => {
+    const { store, spaceId, accountId, snap } = await setup();
+    const food = snap().categories.find((item) => item.data.name === "Food");
+    if (!food) throw new Error("Food category was not created.");
+    const planId = await createPlan(store, spaceId, {
+      description: "Fee test",
+      provider: "Provider",
+      purchaseDate: DATE,
+      categoryId: food.id,
+      schedule: [{ id: "fee-installment", due_date: "2027-01-02", amount: P(100) }],
+    });
+    const borrowFeeCategory = await store.save("category", spaceId, {
+      name: "BNPL fees & interest",
+      type: "expense",
+      system: "borrow",
+    });
+    const paymentId = await markInstallmentPaid(store, spaceId, planId, "fee-installment", {
+      accountId,
+      date: DATE,
+      actualPaid: P(120),
+    });
+    const payment = store.get(paymentId);
+    expect(payment?.data.fee_category_id).not.toBe(borrowFeeCategory.id);
+
+    const plan2 = await createPlan(store, spaceId, {
+      description: "Platform fee test",
+      provider: "Provider",
+      purchaseDate: DATE,
+      categoryId: food.id,
+      schedule: [{ id: "platform-installment", due_date: "2027-01-02", amount: P(100) }],
+    });
+    const groupId = await recordPlatformPayment(store, spaceId, {
+      accountId,
+      date: DATE,
+      allocations: [{ planId: plan2, installmentId: "platform-installment", principal: P(100), fee: P(20) }],
+      actualTotal: P(120),
+    });
+    const platformPayment = store.getSnapshot().transactions.find(
+      (item) => item.data.payment_group_id === groupId,
+    );
+    expect(platformPayment?.data.fee_category_id).not.toBe(borrowFeeCategory.id);
+  });
+});
+
 });
