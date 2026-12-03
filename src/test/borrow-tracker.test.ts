@@ -9,7 +9,7 @@ import {
 } from "@/lib/borrow";
 import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { createAccount, createSpace, saveTransaction } from "@/lib/actions";
-import { createPlan, markInstallmentPaid, recordPlatformPayment } from "@/lib/bnpl-actions";
+import { createPlan, markInstallmentPaid, recordPlatformPayment, updatePlanDetails } from "@/lib/bnpl-actions";
 import { saveCustomBudget } from "@/lib/module-actions";
 import { accountBalance, budgetRows, periodTotals } from "@/lib/selectors";
 import { periodTotalsBetween } from "@/lib/period-totals";
@@ -428,6 +428,27 @@ describe("Borrow category boundaries", () => {
         schedule: [{ id: "installment-1", due_date: "2027-01-02", amount: P(100) }],
       }),
     ).rejects.toThrow("Choose an expense category");
+  });
+
+  it("rejects changing a BNPL plan to a Borrow purchase category", async () => {
+    const { store, spaceId, borrow, snap } = await setup();
+    const food = snap().categories.find((item) => item.data.name === "Food");
+    if (!food) throw new Error("Food category was not created.");
+    const planId = await createPlan(store, spaceId, {
+      description: "Editable purchase",
+      provider: "Provider",
+      purchaseDate: DATE,
+      categoryId: food.id,
+      schedule: [{ id: "edit-installment", due_date: "2027-01-02", amount: P(100) }],
+    });
+    await expect(
+      updatePlanDetails(store, planId, {
+        description: "Edited purchase",
+        provider: "Provider",
+        purchaseDate: DATE,
+        categoryId: borrow.id,
+      }),
+    ).rejects.toThrow("Choose an active expense category");
   });
 
   it("does not reuse a Borrow category named as the BNPL fee category", async () => {
