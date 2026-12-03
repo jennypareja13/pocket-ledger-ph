@@ -100,6 +100,7 @@ export function TxDialog() {
   useEffect(() => {
     if (!txDialog.open) return;
     setError(undefined);
+    setOverpayConfirmed(false);
     if (edit) {
       const d = edit.data;
       const loan = ordinaryLoans(loans).find((l) => l.id === d.loan_id);
