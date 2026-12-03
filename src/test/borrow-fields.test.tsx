@@ -14,13 +14,27 @@ const repaid = {
   data: { name: "Borrow repaid", type: "income", system: "borrow_repaid" },
 } as Category;
 
-function tx(id: string, type: "expense" | "income", categoryId: string, counterparty: string, amount: number): Tx {
+function tx(
+  id: string,
+  type: "expense" | "income",
+  categoryId: string,
+  counterparty: string,
+  amount: number,
+): Tx {
   return {
     id,
     space_id: "main",
     deleted: false,
     created_at: `2026-12-0${id}T00:00:00.000Z`,
-    data: { type, category_id: categoryId, counterparty, amount, date: "2026-12-01", account_id: "cash", entries: [] },
+    data: {
+      type,
+      category_id: categoryId,
+      counterparty,
+      amount,
+      date: "2026-12-01",
+      account_id: "cash",
+      entries: [],
+    },
   } as Tx;
 }
 
@@ -41,7 +55,9 @@ describe("Borrow counterparty fields", () => {
     );
     expect(screen.getByRole("option", { name: "Ana Cruz" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "+ New person" })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Who borrowed?"), { target: { value: "__new__" } });
+    fireEvent.change(screen.getByLabelText("Who borrowed?"), {
+      target: { value: "__new__" },
+    });
     expect(screen.getByLabelText("New person's name")).toBeInTheDocument();
   });
 
@@ -83,7 +99,9 @@ describe("Borrow counterparty fields", () => {
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("more than the ₱100.00 still owed");
-    expect(screen.getByRole("checkbox", { name: /I understand and want to record/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: /I understand and want to record/ }),
+    ).toBeInTheDocument();
   });
 
   it("explains the empty repayment state when nobody has an outstanding balance", () => {
@@ -100,6 +118,8 @@ describe("Borrow counterparty fields", () => {
         onConfirm={vi.fn()}
       />,
     );
-    expect(screen.getByText("Nobody owes you money right now. Record a Borrow expense first.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Nobody owes you money right now. Record a Borrow expense first."),
+    ).toBeInTheDocument();
   });
 });
