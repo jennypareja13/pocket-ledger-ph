@@ -484,7 +484,7 @@ describe("Borrow category boundaries", () => {
       date: DATE,
       actualPaid: P(120),
     });
-    const payment = store.get(paymentId);
+    const payment = store.getSnapshot().transactions.find((item) => item.id === paymentId);
     expect(payment?.data.fee_category_id).not.toBe(borrowFeeCategory.id);
 
     const plan2 = await createPlan(store, spaceId, {
