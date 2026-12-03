@@ -26,7 +26,9 @@ export function BnplPlanDialog({
   const { store, snap } = useApp();
   const { space, categories } = useSpace();
   const expenseCats = categories.filter(
-    (c) => !c.deleted && c.data.type === "expense" &&
+    (c) =>
+      !c.deleted &&
+      c.data.type === "expense" &&
       !c.data.archived &&
       c.data.system !== "borrow" &&
       c.data.system !== "borrow_repaid",
