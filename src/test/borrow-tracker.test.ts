@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { borrowOutstandingByPerson, normalizeCounterparty } from "@/lib/borrow";
+import { borrowOutstandingByPerson, borrowTotalOutstanding, normalizeCounterparty } from "@/lib/borrow";
 import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { createAccount, createSpace, saveTransaction } from "@/lib/actions";
 import { createPlan, markInstallmentPaid, recordPlatformPayment } from "@/lib/bnpl-actions";
@@ -464,6 +464,38 @@ describe("Borrow category boundaries", () => {
       (item) => item.data.payment_group_id === groupId,
     );
     expect(platformPayment?.data.fee_category_id).not.toBe(borrowFeeCategory.id);
+  });
+});
+
+
+describe("Borrow edit calculations and Home total", () => {
+  it("recalculates a Borrow expense edit without counting the old amount", () => {
+    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
+    const original = tx("old-expense", "expense", "borrow", "Ana", P(100), "2026-12-01T01:00:00.000Z");
+    const repayment = tx("repayment", "income", "repaid", "Ana", P(30), "2026-12-01T02:00:00.000Z");
+    const editedExpense = tx("edited-expense", "expense", "borrow", "Ana", P(150), "2026-12-01T01:00:00.000Z");
+    const withoutOriginal = borrowOutstandingByPerson([original, repayment], categories, original.id);
+    expect(withoutOriginal).toEqual([]);
+    expect(borrowOutstandingByPerson([editedExpense, repayment], categories)).toMatchObject([
+      { key: "ana", outstanding: P(120) },
+    ]);
+  });
+
+  it("Home total equals the sum of the visible positive balances for each person", () => {
+    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
+    const balances = borrowOutstandingByPerson(
+      [
+        tx("1", "expense", "borrow", "Ana", P(100), "2026-12-01T01:00:00.000Z"),
+        tx("2", "income", "repaid", "Ana", P(25), "2026-12-01T02:00:00.000Z"),
+        tx("3", "expense", "borrow", "Ben", P(200), "2026-12-01T03:00:00.000Z"),
+        tx("4", "income", "repaid", "Ben", P(50), "2026-12-01T04:00:00.000Z"),
+      ],
+      categories,
+    );
+    expect(borrowTotalOutstanding(balances)).toBe(
+      balances.reduce((sum, person) => sum + person.outstanding, 0),
+    );
+    expect(borrowTotalOutstanding(balances)).toBe(P(225));
   });
 });
 
