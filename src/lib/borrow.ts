@@ -50,3 +50,8 @@ export function borrowOutstandingByPerson(
     .filter((item) => item.outstanding > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** Sum the visible positive per-person balances for the Home summary. */
+export function borrowTotalOutstanding(balances: BorrowBalance[]): number {
+  return balances.reduce((total, person) => total + person.outstanding, 0);
+}
