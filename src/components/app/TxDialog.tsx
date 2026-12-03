@@ -30,7 +30,13 @@ import { centsToInput, formatPHP, parseAmount, parseSignedAmount } from "@/lib/m
 import { todayManila } from "@/lib/dates";
 import { loanOutstanding, ordinaryLoans, repayableLoans, mainSpaces } from "@/lib/selectors";
 import { BorrowCounterpartyField } from "@/components/app/BorrowCounterpartyField";
-import { borrowOutstandingByPerson, normalizeCounterparty } from "@/lib/borrow";
+import {
+  borrowAutoNote,
+  borrowOutstandingByPerson,
+  clearBorrowAutoNote,
+  nextBorrowPersonNote,
+  normalizeCounterparty,
+} from "@/lib/borrow";
 import type { Category, LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
@@ -51,13 +57,6 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
     : ["expense", "income", "transfer"];
 }
 
-function borrowAutoNote(category: Category | undefined, name: string): string {
-  const person = name.trim().replace(/\s+/g, " ");
-  if (!person) return "";
-  if (category?.data.system === "borrow") return `Borrowed by ${person}`;
-  if (category?.data.system === "borrow_repaid") return `Repaid by ${person}`;
-  return "";
-}
 
 export function TxDialog() {
   const { txDialog, closeTx, store, snap } = useApp();
@@ -140,7 +139,7 @@ export function TxDialog() {
         counterparty: d.counterparty ?? "",
       });
       const expectedAutoNote = borrowAutoNote(
-        categories.find((category) => category.id === d.category_id),
+        categories.find((category) => category.id === d.category_id)?.data.system,
         d.counterparty ?? "",
       );
       setAutoNote(expectedAutoNote && d.note === expectedAutoNote ? expectedAutoNote : null);
@@ -163,7 +162,7 @@ export function TxDialog() {
         counterparty: p.counterparty ?? "",
       });
       const presetAutoNote = borrowAutoNote(
-        categories.find((category) => category.id === p.category_id),
+        categories.find((category) => category.id === p.category_id)?.data.system,
         p.counterparty ?? "",
       );
       setAutoNote(presetAutoNote || null);
@@ -315,7 +314,7 @@ export function TxDialog() {
                       ...current,
                       category_id: "",
                       counterparty: "",
-                      note: autoNote && current.note === autoNote ? "" : current.note,
+                      note: clearBorrowAutoNote(current.note, autoNote),
                       fee: "",
                       fee_category_id: feeCat?.id ?? "",
                     }));
@@ -399,14 +398,11 @@ export function TxDialog() {
                 confirmed={overpayConfirmed}
                 editTransactionId={edit?.id}
                 onChange={(counterparty) => {
-                  const nextAutoNote = borrowAutoNote(selectedCategory, counterparty);
+                  const nextAutoNote = borrowAutoNote(selectedCategory?.data.system, counterparty);
                   setF((current) => ({
                     ...current,
                     counterparty,
-                    note:
-                      !current.note.trim() || (autoNote !== null && current.note === autoNote)
-                        ? nextAutoNote
-                        : current.note,
+                    note: nextBorrowPersonNote(current.note, autoNote, nextAutoNote),
                   }));
                   setAutoNote(nextAutoNote || null);
                 }}
