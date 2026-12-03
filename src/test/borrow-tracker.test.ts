@@ -46,7 +46,7 @@ function tx(
       counterparty,
       entries: [],
     },
-  } as Tx;
+  } as unknown as Tx;
 }
 
 async function setup() {
