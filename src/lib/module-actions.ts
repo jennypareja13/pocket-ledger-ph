@@ -1,4 +1,5 @@
 import { MAX_CENTAVOS } from "./money";
+import { isBorrowSystemCategory } from "./ledger";
 import type { LedgerStore } from "./store";
 
 const validMoney = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_CENTAVOS;
@@ -16,6 +17,16 @@ export async function saveCustomBudget(
     throw new Error("Enter a valid month and positive budget amount.");
   const snap = store.getSnapshot();
   const id = newCategory.trim() ? crypto.randomUUID() : categoryId;
+  if (
+    !newCategory.trim() &&
+    snap.categories.some(
+      (category) =>
+        category.id === id &&
+        category.space_id === spaceId &&
+        isBorrowSystemCategory(category.data.system),
+    )
+  )
+    throw new Error("Borrow categories cannot be used for budgets.");
   if (
     !newCategory.trim() &&
     !snap.categories.some((c) => c.id === id && c.space_id === spaceId && c.data.type === "expense")
