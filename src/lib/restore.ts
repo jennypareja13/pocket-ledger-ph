@@ -35,7 +35,11 @@ export async function restoreBackup(
     );
   const categorySystems = new Map<string, string | undefined>();
   for (const record of [...store.all(), ...valid]) {
-    if (record.kind === "category" && isPlainObject(record.data) && !categorySystems.has(record.id)) {
+    if (
+      record.kind === "category" &&
+      isPlainObject(record.data) &&
+      !categorySystems.has(record.id)
+    ) {
       categorySystems.set(
         record.id,
         typeof record.data["system"] === "string" ? record.data["system"] : undefined,
