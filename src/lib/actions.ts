@@ -1,5 +1,5 @@
 import { buildEntries, validateTx } from "./ledger";
-import { loanOutstanding } from "./selectors";
+import { loanOutstanding, mainSpaces } from "./selectors";
 import type { Change, LedgerStore, Snapshot } from "./store";
 import type {
   AccountData,
@@ -189,6 +189,8 @@ export async function saveTransaction(
   const trackedBorrow =
     category?.data.system === "borrow" || category?.data.system === "borrow_repaid";
   if (trackedBorrow) {
+    if (!mainSpaces(snap.spaces).some((space) => space.id === spaceId))
+      throw new Error("Borrow tracking is only available in the Main Space.");
     const space = snap.spaces.find((item) => item.id === spaceId);
     const previous = id ? snap.transactions.find((item) => item.id === id) : undefined;
     const previousCategory = previous
