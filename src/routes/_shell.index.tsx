@@ -50,7 +50,10 @@ function Dashboard() {
   const isMainSpace = mainSpaces(snap.spaces).some((item) => item.id === spaceId);
   const borrowOn = isMainSpace && borrowTrackingEnabled(snap, spaceId);
   const borrowBalances = borrowOn
-    ? borrowOutstandingByPerson(transactions, snap.categories.filter((category) => category.space_id === spaceId))
+    ? borrowOutstandingByPerson(
+        transactions,
+        snap.categories.filter((category) => category.space_id === spaceId),
+      )
     : [];
   const borrowTotal = borrowBalances.reduce((sum, person) => sum + person.outstanding, 0);
   const repaidCategory = snap.categories.find(
