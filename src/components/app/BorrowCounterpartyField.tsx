@@ -13,7 +13,7 @@ interface Props {
   counterparty: string;
   amount: number | null;
   confirmed: boolean;
-  editTransactionId?: string;
+  editTransactionId?: string | undefined;
   onChange: (value: string) => void;
   onConfirm: (value: boolean) => void;
 }
