@@ -13,7 +13,13 @@ const P = (pesos: number) => pesos * 100;
 const DATE = "2026-12-02";
 
 function category(id: string, system: "borrow" | "borrow_repaid", type: "income" | "expense") {
-  return { id, kind: "category", space_id: "main", data: { name: system, type, system }, deleted: false } as Category;
+  return {
+    id,
+    kind: "category",
+    space_id: "main",
+    data: { name: system, type, system },
+    deleted: false,
+  } as Category;
 }
 
 function tx(
@@ -50,8 +56,12 @@ async function setup() {
   const accountId = await createAccount(store, spaceId, "Cash", "cash", P(5_000));
   await toggleBorrowTracking(store, spaceId, true);
   const snap = store.getSnapshot();
-  const borrow = snap.categories.find((c) => c.space_id === spaceId && c.data.system === "borrow");
-  const repaid = snap.categories.find((c) => c.space_id === spaceId && c.data.system === "borrow_repaid");
+  const borrow = snap.categories.find(
+    (item) => item.space_id === spaceId && item.data.system === "borrow",
+  );
+  const repaid = snap.categories.find(
+    (item) => item.space_id === spaceId && item.data.system === "borrow_repaid",
+  );
   if (!borrow || !repaid) throw new Error("Borrow categories were not created");
   return { store, spaceId, accountId, borrow, repaid, snap: () => store.getSnapshot() };
 }
@@ -62,7 +72,10 @@ describe("category-based Borrow balances", () => {
   });
 
   it("adds partial borrow and repayment amounts and preserves first-entered capitalization", () => {
-    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
+    const categories = [
+      category("borrow", "borrow", "expense"),
+      category("repaid", "borrow_repaid", "income"),
+    ];
     const rows = [
       tx("1", "expense", "borrow", "Jane Doe", P(100), "2026-12-01T01:00:00.000Z"),
       tx("2", "expense", "borrow", "  jane   DOE ", P(50), "2026-12-01T02:00:00.000Z"),
@@ -74,7 +87,10 @@ describe("category-based Borrow balances", () => {
   });
 
   it("hides zero and over-repaid balances while keeping other people's outstanding amounts", () => {
-    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
+    const categories = [
+      category("borrow", "borrow", "expense"),
+      category("repaid", "borrow_repaid", "income"),
+    ];
     const rows = [
       tx("1", "expense", "borrow", "Ana", P(100), "2026-12-01T01:00:00.000Z"),
       tx("2", "income", "repaid", " ana ", P(100), "2026-12-01T02:00:00.000Z"),
@@ -89,9 +105,22 @@ describe("category-based Borrow balances", () => {
   });
 
   it("ignores deleted records and transactions in ordinary categories", () => {
-    const categories = [category("borrow", "borrow", "expense"), category("repaid", "borrow_repaid", "income")];
-    const ordinary = { ...tx("normal", "expense", "food", "Dee", P(100), "2026-12-01T01:00:00.000Z") };
-    const deleted = { ...tx("deleted", "expense", "borrow", "Eve", P(100), "2026-12-01T02:00:00.000Z"), deleted: true };
+    const categories = [
+      category("borrow", "borrow", "expense"),
+      category("repaid", "borrow_repaid", "income"),
+    ];
+    const ordinary = tx(
+      "normal",
+      "expense",
+      "food",
+      "Dee",
+      P(100),
+      "2026-12-01T01:00:00.000Z",
+    );
+    const deleted = {
+      ...tx("deleted", "expense", "borrow", "Eve", P(100), "2026-12-01T02:00:00.000Z"),
+      deleted: true,
+    };
     expect(borrowOutstandingByPerson([ordinary, deleted], categories)).toEqual([]);
   });
 });
@@ -102,15 +131,23 @@ describe("Borrow tracking toggle and category creation", () => {
     await store.load();
     const mainId = await createSpace(store, "Personal", "personal");
     expect(borrowTrackingEnabled(store.getSnapshot(), mainId)).toBe(false);
+
     await toggleBorrowTracking(store, mainId, true);
     let snap = store.getSnapshot();
     expect(borrowTrackingEnabled(snap, mainId)).toBe(true);
-    expect(snap.categories.filter((c) => c.space_id === mainId && c.data.system?.startsWith("borrow"))).toHaveLength(2);
-    const ids = snap.categories.filter((c) => c.space_id === mainId && c.data.system?.startsWith("borrow")).map((c) => c.id);
+    expect(
+      snap.categories.filter(
+        (item) => item.space_id === mainId && item.data.system?.startsWith("borrow"),
+      ),
+    ).toHaveLength(2);
+    const ids = snap.categories
+      .filter((item) => item.space_id === mainId && item.data.system?.startsWith("borrow"))
+      .map((item) => item.id);
+
     await toggleBorrowTracking(store, mainId, false);
     snap = store.getSnapshot();
     expect(borrowTrackingEnabled(snap, mainId)).toBe(false);
-    expect(snap.categories.filter((c) => ids.includes(c.id))).toHaveLength(2);
+    expect(snap.categories.filter((item) => ids.includes(item.id))).toHaveLength(2);
   });
 
   it("uses tracked suffixes on name collisions and avoids duplicate suffixes", async () => {
@@ -120,7 +157,7 @@ describe("Borrow tracking toggle and category creation", () => {
     await store.save("category", mainId, { name: "Borrow", type: "expense" });
     await store.save("category", mainId, { name: "Borrow (tracked)", type: "expense" });
     await toggleBorrowTracking(store, mainId, true);
-    const tracked = store.getSnapshot().categories.find((c) => c.data.system === "borrow");
+    const tracked = store.getSnapshot().categories.find((item) => item.data.system === "borrow");
     expect(tracked?.data.name).toBe("Borrow (tracked 2)");
   });
 
@@ -133,7 +170,7 @@ describe("Borrow tracking toggle and category creation", () => {
 });
 
 describe("Borrow accounting, reports and exports", () => {
-  it("changes account balances but excludes Borrow and Borrow repaid from all report totals and budgets", async () => {
+  it("changes account balances but excludes Borrow and Borrow repaid from report totals and budgets", async () => {
     const { store, spaceId, accountId, borrow, repaid, snap } = await setup();
     await saveTransaction(store, snap(), spaceId, {
       type: "expense",
@@ -151,23 +188,35 @@ describe("Borrow accounting, reports and exports", () => {
       category_id: repaid.id,
       counterparty: "jane doe",
     });
+
     const current = snap();
-    expect(current.transactions.map((item) => item.data.counterparty)).toEqual(expect.arrayContaining(["jane doe", "Jane Doe"]));
+    expect(current.transactions.map((item) => item.data.counterparty)).toEqual(
+      expect.arrayContaining(["jane doe", "Jane Doe"]),
+    );
     expect(accountBalance(accountId, current.transactions)).toBe(P(4_850));
     expect(periodTotals(spaceId, current.transactions, "2026-12")).toMatchObject({
       income: 0,
       expense: 0,
       net: 0,
     });
-    expect(periodTotalsBetween(spaceId, current.transactions, "2026-12-01", "2026-12-31")).toMatchObject({
+    expect(
+      periodTotalsBetween(spaceId, current.transactions, "2026-12-01", "2026-12-31"),
+    ).toMatchObject({
       income: 0,
       expense: 0,
       net: 0,
     });
-    await store.save("budget", spaceId, { category_id: borrow.id, month: "2026-12", amount: P(500) });
-    expect(budgetRows(spaceId, "2026-12", current.categories, snap().budgets, current.transactions).some(
-      (row) => row.category.id === borrow.id,
-    )).toBe(false);
+
+    await store.save("budget", spaceId, {
+      category_id: borrow.id,
+      month: "2026-12",
+      amount: P(500),
+    });
+    expect(
+      budgetRows(spaceId, "2026-12", current.categories, snap().budgets, current.transactions).some(
+        (row) => row.category.id === borrow.id,
+      ),
+    ).toBe(false);
   });
 
   it("appends a formula-protected counterparty column to CSV", async () => {
@@ -178,10 +227,9 @@ describe("Borrow accounting, reports and exports", () => {
       amount: P(1),
       account_id: accountId,
       category_id: borrow.id,
-      counterparty: "=HYPERLINK(\"https://bad.example\")",
+      counterparty: '=HYPERLINK("https://bad.example")',
     });
-    const csv = transactionsCsv(snap(), spaceId, DATE, DATE);
-    const lines = csv.split("\r\n");
+    const lines = transactionsCsv(snap(), spaceId, DATE, DATE).split("\r\n");
     expect(lines[0]?.endsWith('"counterparty"')).toBe(true);
     expect(lines[1]?.endsWith('"\'=HYPERLINK(""https://bad.example"")"')).toBe(true);
   });
@@ -201,22 +249,27 @@ describe("Borrow accounting, reports and exports", () => {
       date: DATE,
       amount: P(2),
       account_id: accountId,
-      category_id: store.getSnapshot().categories.find((c) => c.data.name === "Food")!.id,
+      category_id: store.getSnapshot().categories.find((item) => item.data.name === "Food")!.id,
       entries: [{ account_id: accountId, delta: -P(2), report: "expense" }],
     });
     const records = snap().all.map(({ _meta, ...record }) => record);
     const restored = new LedgerStore(memoryPersistence());
     await restored.load();
     const count = await restoreBackup(restored, { version: 1, records }, "uuid", () => true);
+
     expect(count).toBe(records.length);
     expect(restored.get(oldTransaction.id)?.data).not.toHaveProperty("counterparty");
-    expect(restored.getSnapshot().transactions.find((item) => item.data.counterparty)?.data.counterparty).toBe("Old format");
+    expect(
+      restored
+        .getSnapshot()
+        .transactions.find((item) => item.data.counterparty)?.data.counterparty,
+    ).toBe("Old format");
   });
 
   it("does not store counterparty on any other category", async () => {
     const { store, spaceId, accountId, snap } = await setup();
-    const food = snap().categories.find((c) => c.data.name === "Food")!;
-    const tx = await saveTransaction(store, snap(), spaceId, {
+    const food = snap().categories.find((item) => item.data.name === "Food")!;
+    const saved = await saveTransaction(store, snap(), spaceId, {
       type: "expense",
       date: DATE,
       amount: P(10),
@@ -224,19 +277,21 @@ describe("Borrow accounting, reports and exports", () => {
       category_id: food.id,
       counterparty: "Should not persist",
     });
-    expect(tx.data).not.toHaveProperty("counterparty");
+    expect(saved.data).not.toHaveProperty("counterparty");
   });
 
   it("blocks creating new Borrow records when tracking is disabled", async () => {
     const { store, spaceId, accountId, borrow, snap } = await setup();
     await toggleBorrowTracking(store, spaceId, false);
-    await expect(saveTransaction(store, snap(), spaceId, {
-      type: "expense",
-      date: DATE,
-      amount: P(10),
-      account_id: accountId,
-      category_id: borrow.id,
-      counterparty: "Jane",
-    })).rejects.toThrow("Enable Borrow tracking");
+    await expect(
+      saveTransaction(store, snap(), spaceId, {
+        type: "expense",
+        date: DATE,
+        amount: P(10),
+        account_id: accountId,
+        category_id: borrow.id,
+        counterparty: "Jane",
+      }),
+    ).rejects.toThrow("Enable Borrow tracking");
   });
 });
