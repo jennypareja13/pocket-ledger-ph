@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { borrowOutstandingByPerson, borrowTotalOutstanding, normalizeCounterparty } from "@/lib/borrow";
+import {
+  borrowAutoNote,
+  borrowOutstandingByPerson,
+  borrowTotalOutstanding,
+  clearBorrowAutoNote,
+  nextBorrowPersonNote,
+  normalizeCounterparty,
+} from "@/lib/borrow";
 import { borrowTrackingEnabled, toggleBorrowTracking } from "@/lib/borrow-actions";
 import { createAccount, createSpace, saveTransaction } from "@/lib/actions";
 import { createPlan, markInstallmentPaid, recordPlatformPayment } from "@/lib/bnpl-actions";
@@ -496,6 +503,32 @@ describe("Borrow edit calculations and Home total", () => {
       balances.reduce((sum, person) => sum + person.outstanding, 0),
     );
     expect(borrowTotalOutstanding(balances)).toBe(P(225));
+  });
+});
+
+
+describe("Borrow note defaults", () => {
+  it("prefills Borrow and repayment notes and never leaves an empty-name prefix", () => {
+    expect(borrowAutoNote("borrow", "Ana")).toBe("Borrowed by Ana");
+    expect(borrowAutoNote("borrow_repaid", "Ana")).toBe("Repaid by Ana");
+    expect(borrowAutoNote("borrow", "   ")).toBe("");
+    expect(borrowAutoNote("borrow_repaid", "")).toBe("");
+  });
+
+  it("replaces only an empty or previous auto note when the person changes", () => {
+    expect(nextBorrowPersonNote("", null, "Repaid by Ana")).toBe("Repaid by Ana");
+    expect(nextBorrowPersonNote("Borrowed by Ana", "Borrowed by Ana", "Borrowed by Anabel")).toBe(
+      "Borrowed by Anabel",
+    );
+    expect(nextBorrowPersonNote("Lunch repayment", "Repaid by Ana", "Repaid by Ben")).toBe(
+      "Lunch repayment",
+    );
+  });
+
+  it("clears only an unchanged auto note on category or tab change", () => {
+    expect(clearBorrowAutoNote("Repaid by Ana", "Repaid by Ana")).toBe("");
+    expect(clearBorrowAutoNote("Manual note", "Repaid by Ana")).toBe("Manual note");
+    expect(clearBorrowAutoNote("Manual note", null)).toBe("Manual note");
   });
 });
 
