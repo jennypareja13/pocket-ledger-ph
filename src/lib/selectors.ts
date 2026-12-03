@@ -5,7 +5,9 @@ export const live = <T extends LocalRecord>(rs: T[]) => rs.filter((r) => !r.dele
 export function excludedReportCategoryIds(categories: Category[]): Set<string> {
   return new Set(
     categories
-      .filter((category) => category.data.system === "borrow" || category.data.system === "borrow_repaid")
+      .filter(
+        (category) => category.data.system === "borrow" || category.data.system === "borrow_repaid",
+      )
       .map((category) => category.id),
   );
 }
