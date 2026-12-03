@@ -20,20 +20,21 @@ export function borrowOutstandingByPerson(txs: Tx[], categories: Category[]): Bo
     categories.filter((c) => c.data.system === "borrow_repaid").map((c) => c.id),
   );
   const totals = new Map<string, BorrowBalance>();
-  const ordered = [...txs].filter((tx) => !tx.deleted).sort((a, b) =>
-    a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
-  );
+  const ordered = [...txs]
+    .filter((tx) => !tx.deleted)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 
   for (const tx of ordered) {
     const categoryId = tx.data.category_id;
     if (!categoryId || !tx.data.counterparty) continue;
     const key = normalizeCounterparty(tx.data.counterparty);
     if (!key) continue;
-    const delta = borrowIds.has(categoryId) && tx.data.type === "expense"
-      ? tx.data.amount
-      : repaidIds.has(categoryId) && tx.data.type === "income"
-        ? -tx.data.amount
-        : 0;
+    const delta =
+      borrowIds.has(categoryId) && tx.data.type === "expense"
+        ? tx.data.amount
+        : repaidIds.has(categoryId) && tx.data.type === "income"
+          ? -tx.data.amount
+          : 0;
     if (!delta) continue;
     const current = totals.get(key);
     totals.set(key, {
