@@ -290,7 +290,10 @@ export function BnplPlanDialog({
             <p className="num text-right text-sm font-medium">Total {formatPHP(total)}</p>
           </div>
           {installmentsBelowPurchasePrice && (
-            <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+            <p
+              role="status"
+              className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
+            >
               The installments add up to less than the purchase price. Check the amounts.
             </p>
           )}
