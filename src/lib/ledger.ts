@@ -132,7 +132,11 @@ export function validateTx(tx: TxInput, ctx: ValidationCtx): string | null {
     const fee = tx.fee ?? 0;
     const cat = (id?: string) => {
       const category = categoryFor(id);
-      return !!category && category.data.type === "expense" && !isBorrowSystemCategory(category.data.system);
+      return (
+        !!category &&
+        category.data.type === "expense" &&
+        !isBorrowSystemCategory(category.data.system)
+      );
     };
     if (tx.type === "bnpl_purchase") {
       if (fee >= tx.amount) return "Fees must be less than the total.";
