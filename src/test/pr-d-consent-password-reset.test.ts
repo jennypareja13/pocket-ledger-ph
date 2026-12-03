@@ -24,7 +24,7 @@ import {
 import { buildPasswordResetRedirect } from "@/lib/password-reset-url";
 import { isValidPassword, MIN_PASSWORD_LENGTH } from "@/lib/password-validation";
 const noticeHashes: Record<string, string> = {
-  "2026-11-v2": "344eaf0214229df2f30241439f0e7c29e9b37a437efc00fa94acae201c660d58",
+  "2026-12-v3": "38b600043fb9a91bcf6f952fdf11bc9e6d374182d3ad7aa4a24319fff4b77dd3",
 };
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
