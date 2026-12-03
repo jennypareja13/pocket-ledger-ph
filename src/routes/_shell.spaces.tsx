@@ -227,9 +227,21 @@ function Spaces() {
               }
             />
             <span className="text-xs text-muted-foreground">{c.data.type}</span>
+            {(c.data.system === "fee" ||
+              c.data.system === "borrow" ||
+              c.data.system === "borrow_repaid") && (
+              <span className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                System
+              </span>
+            )}
             <Button
               size="sm"
               variant="ghost"
+              disabled={
+                c.data.system === "fee" ||
+                c.data.system === "borrow" ||
+                c.data.system === "borrow_repaid"
+              }
               onClick={() =>
                 store?.save<CategoryData>(
                   "category",
