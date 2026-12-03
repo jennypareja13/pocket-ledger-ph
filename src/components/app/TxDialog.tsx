@@ -283,6 +283,7 @@ export function TxDialog() {
                   aria-selected={type === t.value}
                   onClick={() => {
                     setType(t.value);
+                    setOverpayConfirmed(false);
                     setF((current) => ({
                       ...current,
                       category_id: "",
