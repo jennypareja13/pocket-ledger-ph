@@ -73,8 +73,10 @@ export function TxDialog() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [overpayConfirmed, setOverpayConfirmed] = useState(false);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    if (k === "amount") setOverpayConfirmed(false);
     setF((s) => ({ ...s, [k]: e.target.value }));
+  };
 
   const activeAccounts = accounts.filter(
     (a) => !a.data.archived || a.id === edit?.data.account_id || a.id === edit?.data.to_account_id,
