@@ -80,7 +80,7 @@ export function BorrowCounterpartyField({
           {options.map((person) => (
             <option key={person.key} value={person.name}>
               {person.name}
-              {type === "income" && "outstanding" in person
+              {type === "income" && "outstanding" in person && typeof person.outstanding === "number"
                 ? ` — ${formatPHP(person.outstanding)} owed`
                 : ""}
             </option>
