@@ -55,3 +55,28 @@ export function borrowOutstandingByPerson(
 export function borrowTotalOutstanding(balances: BorrowBalance[]): number {
   return balances.reduce((total, person) => total + person.outstanding, 0);
 }
+
+/** Generate the editable note default for a tracked Borrow transaction. */
+export function borrowAutoNote(system: string | undefined, name: string): string {
+  const person = name.trim().replace(/\s+/g, " ");
+  if (!person) return "";
+  if (system === "borrow") return `Borrowed by ${person}`;
+  if (system === "borrow_repaid") return `Repaid by ${person}`;
+  return "";
+}
+
+/** Replace only an empty or still-auto-generated note when the selected person changes. */
+export function nextBorrowPersonNote(
+  currentNote: string,
+  previousAutoNote: string | null,
+  nextAutoNote: string,
+): string {
+  return !currentNote.trim() || (previousAutoNote !== null && currentNote === previousAutoNote)
+    ? nextAutoNote
+    : currentNote;
+}
+
+/** Clear an auto note on category/tab change without touching user-edited text. */
+export function clearBorrowAutoNote(currentNote: string, autoNote: string | null): string {
+  return autoNote !== null && currentNote === autoNote ? "" : currentNote;
+}
