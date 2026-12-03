@@ -105,7 +105,14 @@ export function TxDialog() {
     );
   const selectedCategory = categories.find((category) => category.id === f.category_id);
   const isBorrowCategory = selectedCategory?.data.system?.startsWith("borrow") ?? false;
-  const feeCat = categories.find((c) => c.data.system === "fee") ?? cats("expense")[0];
+  const feeCats = categories.filter(
+    (category) =>
+      category.data.type === "expense" &&
+      !category.data.archived &&
+      category.data.system !== "borrow" &&
+      category.data.system !== "borrow_repaid",
+  );
+  const feeCat = feeCats.find((category) => category.data.system === "fee") ?? feeCats[0];
   const openLoans = repayableLoans(
     loans,
     snap.transactions,
@@ -466,7 +473,7 @@ export function TxDialog() {
                       value={f.fee_category_id}
                       onChange={set("fee_category_id")}
                     >
-                      {cats("expense").map((c) => (
+                      {feeCats.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.data.name}
                         </option>
