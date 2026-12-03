@@ -35,10 +35,7 @@ export function BorrowCounterpartyField({
   const people = useMemo(() => {
     const names = new Map<string, string>();
     [...transactions]
-      .filter(
-        (tx) =>
-          !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id,
-      )
+      .filter((tx) => !tx.deleted && tx.data.type === "expense" && tx.data.category_id === category.id)
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .forEach((tx) => {
         const name = tx.data.counterparty?.trim().replace(/\s+/g, " ");
