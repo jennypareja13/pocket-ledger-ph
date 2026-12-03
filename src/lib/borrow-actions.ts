@@ -1,6 +1,6 @@
 import { mainSpaces } from "./selectors";
 import type { CategoryData, SpaceData } from "./types";
-import type { LedgerStore, Snapshot } from "./store";
+import type { Change, LedgerStore, Snapshot } from "./store";
 import { validateRecord } from "./validate-record";
 
 const BORROW_CATEGORIES = [
@@ -22,21 +22,29 @@ export async function toggleBorrowTracking(store: LedgerStore, mainId: string, e
   const snap = store.getSnapshot();
   const main = requireMain(snap, mainId);
   if (typeof enabled !== "boolean") throw new Error("Choose whether Borrow tracking is enabled.");
-  const changes: { kind: "space" | "category"; id?: string; space_id: string; data: unknown }[] = [];
+  const changes: Change[] = [];
   if (enabled) {
     for (const spec of BORROW_CATEGORIES) {
       const existingTracked = snap.categories.find(
         (category) => category.space_id === mainId && category.data.system === spec.system,
       );
       if (existingTracked) continue;
-      const collision = snap.categories.some(
-        (category) =>
-          category.space_id === mainId &&
-          category.data.type === spec.type &&
-          category.data.name.trim().toLocaleLowerCase() === spec.name.toLocaleLowerCase(),
+      const names = new Set(
+        snap.categories
+          .filter((category) => category.space_id === mainId && category.data.type === spec.type)
+          .map((category) => category.data.name.trim().toLocaleLowerCase()),
       );
+      let trackedName = spec.name;
+      if (names.has(spec.name.toLocaleLowerCase())) {
+        trackedName = `${spec.name} (tracked)`;
+        let suffix = 2;
+        while (names.has(trackedName.toLocaleLowerCase())) {
+          trackedName = `${spec.name} (tracked ${suffix})`;
+          suffix++;
+        }
+      }
       const data: CategoryData = {
-        name: collision ? `${spec.name} (tracked)` : spec.name,
+        name: trackedName,
         type: spec.type,
         system: spec.system,
       };
@@ -60,5 +68,5 @@ export async function toggleBorrowTracking(store: LedgerStore, mainId: string, e
     const result = validateRecord(record, { idPolicy: "uuid" });
     if (!result.ok) throw new Error(result.reason);
   }
-  await store.apply(ready as never);
+  await store.apply(ready);
 }
