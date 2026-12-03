@@ -162,12 +162,7 @@ describe("Borrow tracking toggle and category creation", () => {
     const accountId = await createAccount(store, managedId, "Cash", "cash", 0);
     const managed = store.getSnapshot().spaces.find((item) => item.id === managedId);
     if (!managed) throw new Error("Managed space was not created.");
-    await store.save(
-      "space",
-      managedId,
-      { ...managed.data, modules: { borrow: true } },
-      managedId,
-    );
+    await store.save("space", managedId, { ...managed.data, modules: { borrow: true } }, managedId);
     const borrowCategory = await store.save("category", managedId, {
       name: "Borrow",
       type: "expense",
@@ -330,16 +325,18 @@ describe("Borrow accounting, reports and exports", () => {
           account_id: accountId,
           category_id: food.id,
           counterparty: "Jane",
-          entries: [{ account_id: accountId, delta: -P(1), report: "expense", category_id: food.id }],
+          entries: [
+            { account_id: accountId, delta: -P(1), report: "expense", category_id: food.id },
+          ],
         },
         deleted: false,
         created_at: at,
         updated_at: at,
       },
     ];
-    await expect(
-      restoreBackup(store, { version: 1, records }, "uuid", () => true),
-    ).rejects.toThrow("Counterparty is only valid");
+    await expect(restoreBackup(store, { version: 1, records }, "uuid", () => true)).rejects.toThrow(
+      "Counterparty is only valid",
+    );
     expect(store.all()).toEqual(before);
   });
 
