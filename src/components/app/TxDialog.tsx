@@ -57,7 +57,6 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
     : ["expense", "income", "transfer"];
 }
 
-
 export function TxDialog() {
   const { txDialog, closeTx, store, snap } = useApp();
   const { space, spaceId, accounts, categories, loans } = useSpace();
