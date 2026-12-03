@@ -37,7 +37,7 @@ import {
   nextBorrowPersonNote,
   normalizeCounterparty,
 } from "@/lib/borrow";
-import type { Category, LoanData, TxType } from "@/lib/types";
+import type { LoanData, TxType } from "@/lib/types";
 
 const TABS: { value: TxType; label: string }[] = [
   { value: "expense", label: "Expense" },
