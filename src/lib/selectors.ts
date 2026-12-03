@@ -75,6 +75,7 @@ export function budgetRows(
       (c) =>
         c.space_id === spaceId &&
         c.data.type === "expense" &&
+        c.data.system !== "borrow" &&
         live(budgets).some(
           (b) => b.space_id === spaceId && b.data.month === month && b.data.category_id === c.id,
         ),
