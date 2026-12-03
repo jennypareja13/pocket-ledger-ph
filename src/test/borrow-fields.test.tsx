@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { BorrowCounterpartyField } from "@/components/app/BorrowCounterpartyField";
 import type { Category, Tx } from "@/lib/types";
