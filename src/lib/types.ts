@@ -32,7 +32,7 @@ export interface SpaceData {
   archived?: boolean | undefined;
   note?: string | undefined;
   parent_space_id?: string | undefined;
-  modules?: { bnpl?: boolean | undefined } | undefined;
+  modules?: { bnpl?: boolean | undefined; borrow?: boolean | undefined } | undefined;
   bnpl_budget?: number | undefined;
   bnpl_monthly_allowance?: number | undefined;
   bnpl_max_outstanding?: number | undefined;
@@ -50,7 +50,7 @@ export interface CategoryData {
   name: string;
   type: CategoryType;
   archived?: boolean | undefined;
-  system?: "fee" | undefined;
+  system?: "fee" | "borrow" | "borrow_repaid" | undefined;
 }
 
 export type TxType =
@@ -83,6 +83,8 @@ export interface TxData {
   to_account_id?: string | undefined;
   loan_id?: string | undefined;
   note?: string | undefined;
+  /** Optional person name for category-based Borrow tracking. */
+  counterparty?: string | undefined;
   installment_id?: string | undefined;
   /** Shared identity for installment rows recorded from one platform payment confirmation. */
   payment_group_id?: string | undefined;
