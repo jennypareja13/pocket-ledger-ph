@@ -34,7 +34,13 @@ export interface SyncStatus {
 export interface TxDialogState {
   open: boolean;
   edit?: Tx;
-  preset?: { type?: TxType; loan_id?: string; account_id?: string; category_id?: string; counterparty?: string };
+  preset?: {
+    type?: TxType;
+    loan_id?: string;
+    account_id?: string;
+    category_id?: string;
+    counterparty?: string;
+  };
 }
 
 interface AppCtx {
