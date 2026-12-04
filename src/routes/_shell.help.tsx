@@ -63,7 +63,7 @@ function Help() {
     "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
     "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
     "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
-  ];
+  ] as const;
   const visibleSectionCount = searchableSections.filter((section) =>
     matchesHelpSearch(search, section),
   ).length;
