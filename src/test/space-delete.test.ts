@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createAccount, createSpace, deleteEmptyManagedSpace } from "@/lib/actions";
+import { createAccount, createSpace, deleteEmptySpace } from "@/lib/actions";
 import { LedgerStore, memoryPersistence } from "@/lib/store";
 
-describe("deleteEmptyManagedSpace", () => {
+describe("deleteEmptySpace", () => {
   it("deletes an unused managed space and its categories as tombstones", async () => {
     const store = new LedgerStore(memoryPersistence());
     await store.load();
@@ -13,7 +13,7 @@ describe("deleteEmptyManagedSpace", () => {
       .categories.filter((item) => item.space_id === managed)
       .map((item) => item.id);
 
-    await deleteEmptyManagedSpace(store, managed);
+    await deleteEmptySpace(store, managed);
 
     expect(store.get(managed)?.deleted).toBe(true);
     expect(categoryIds.every((id) => store.get(id)?.deleted)).toBe(true);
@@ -29,7 +29,7 @@ describe("deleteEmptyManagedSpace", () => {
     await createAccount(store, managed, "Fund cash", "cash", 0);
     const before = structuredClone(store.all());
 
-    await expect(deleteEmptyManagedSpace(store, managed)).rejects.toThrow(
+    await expect(deleteEmptySpace(store, managed)).rejects.toThrow(
       "contains financial records",
     );
     expect(store.all()).toEqual(before);
@@ -43,8 +43,8 @@ describe("deleteEmptyManagedSpace", () => {
     await createSpace(store, "Child", "managed", parent);
     const before = structuredClone(store.all());
 
-    await expect(deleteEmptyManagedSpace(store, main)).rejects.toThrow("Only a managed space");
-    await expect(deleteEmptyManagedSpace(store, parent)).rejects.toThrow("child spaces");
+    await expect(deleteEmptySpace(store, main)).rejects.toThrow("The Main Space cannot be deleted");
+    await expect(deleteEmptySpace(store, parent)).rejects.toThrow("child spaces");
     expect(store.all()).toEqual(before);
   });
 });
