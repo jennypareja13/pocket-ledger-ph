@@ -76,15 +76,20 @@ function Help() {
       />
 
       <div className="mb-6 space-y-2">
-        <label htmlFor="help-search" className="sr-only">Search Help</label>
+        <label htmlFor="help-search" className="sr-only">
+          Search Help
+        </label>
         <div className="relative">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             id="help-search"
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search Help topics..." 
+            placeholder="Search Help topics..."
             className="pl-9 pr-12"
           />
           {search && (
@@ -257,7 +262,11 @@ function Help() {
           </div>
         </HelpPanel>
 
-        <HelpPanel query={search} searchText={searchableSections[5]} title="Buy now, pay later (BNPL)">
+        <HelpPanel
+          query={search}
+          searchText={searchableSections[5]}
+          title="Buy now, pay later (BNPL)"
+        >
           <div className="space-y-3 text-sm text-muted-foreground">
             {!isPersonalSpace ? (
               <p>
@@ -344,7 +353,11 @@ function Help() {
           </div>
         </HelpPanel>
 
-        <HelpPanel query={search} searchText={searchableSections[7]} title="Exporting and backing up">
+        <HelpPanel
+          query={search}
+          searchText={searchableSections[7]}
+          title="Exporting and backing up"
+        >
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Settings lets you export the selected space's transactions to CSV for a date range or
@@ -362,7 +375,11 @@ function Help() {
           </div>
         </HelpPanel>
 
-        <HelpPanel query={search} searchText={searchableSections[8]} title="Finding pages in the navigation">
+        <HelpPanel
+          query={search}
+          searchText={searchableSections[8]}
+          title="Finding pages in the navigation"
+        >
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Navigation icons are visual shortcuts shown beside page names. The text label is the
@@ -378,7 +395,11 @@ function Help() {
           </div>
         </HelpPanel>
 
-        <HelpPanel query={search} searchText={searchableSections[9]} title="Keyboard and assistive technology">
+        <HelpPanel
+          query={search}
+          searchText={searchableSections[9]}
+          title="Keyboard and assistive technology"
+        >
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Use Left and Right Arrow to move between the three transaction types. Home selects
