@@ -297,9 +297,8 @@ function Help() {
         <Panel title="Keyboard and assistive technology">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              In the Add transaction dialog, use Left or Right Arrow to move between Expense,
-              Income and Transfer. Press Home for Expense or End for Transfer. Enter or Space
-              selects the focused tab.
+              Use Left and Right Arrow to move between the three transaction types. Home selects
+              Expense; End selects Transfer. Enter or Space activates the focused tab.
             </p>
             <p>
               Budget progress bars announce the category and actual percentage used. Loading
