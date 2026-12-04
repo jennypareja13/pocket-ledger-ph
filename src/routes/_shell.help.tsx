@@ -1,10 +1,15 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Search, X } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { PageHeader, Panel } from "@/components/app/bits";
 import { APP_NAME } from "@/lib/config";
 import { bnplEnabled } from "@/lib/bnpl-actions";
 import { borrowTrackingEnabled } from "@/lib/borrow-actions";
 import { mainSpaces } from "@/lib/selectors";
+import { matchesHelpSearch } from "@/lib/help-search";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_shell/help")({
   head: () => ({
@@ -25,11 +30,28 @@ export const Route = createFileRoute("/_shell/help")({
 });
 
 function Help() {
+  const [search, setSearch] = useState("");
   const { snap } = useApp();
   const { space } = useSpace();
   const isPersonalSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
   const bnplOn = isPersonalSpace && !!space && bnplEnabled(snap, space.id);
   const borrowOn = isPersonalSpace && !!space && borrowTrackingEnabled(snap, space.id);
+  const searchableSections = [
+    "Spaces Personal Managed sub-space Main Space archive delete categories switch space accounts transactions budgets loans borrowers",
+    "Accounts balances cash bank e-wallet savings opening balance income expenses transfers movements corrections",
+    "Transactions add expense income transfer date amount account category note groceries salary editing records",
+    "Budgets monthly spending limit expense category Food Transport recorded spending remaining over month space",
+    "Analysis reportable income expenses selected period net cash flow expense shares category trends transfers Borrow excluded reports",
+    "Buy now pay later BNPL installment provider purchase plan schedule upcoming overdue payments platform payment monthly allowance budget settings",
+    "Borrow tracking lend money Borrow category expense repayment income Borrow repaid person outstanding balance excluded income expense budget Analysis",
+    "Exporting backing up CSV date range JSON backup restore records private secure import Settings sync",
+    "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
+    "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
+    "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
+  ];
+  const visibleSectionCount = searchableSections.filter((section) =>
+    matchesHelpSearch(search, section),
+  ).length;
 
   return (
     <>
@@ -38,7 +60,39 @@ function Help() {
         subtitle="Simple guides to help you keep your money records clear and organized."
       />
 
-      <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+      <div className="mb-6 space-y-2">
+        <label htmlFor="help-search" className="sr-only">Search Help</label>
+        <div className="relative">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="help-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search Help topics..." 
+            className="pl-9 pr-12"
+          />
+          {search && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Clear Help search"
+              className="absolute right-1 top-1/2 size-8 -translate-y-1/2"
+              onClick={() => setSearch("")}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+        {search && (
+          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+            {visibleSectionCount} {visibleSectionCount === 1 ? "topic" : "topics"} found
+          </p>
+        )}
+      </div>
+
+      {(!search || matchesHelpSearch(search, searchableSections[0] ?? "")) && <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
         <p className="text-sm font-semibold text-foreground">Start here</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Choose the right space, add your accounts, then record income, expenses and transfers.
@@ -58,9 +112,17 @@ function Help() {
             Transactions
           </Link>
         </div>
-      </div>
+      </div>}
+
+      {search && visibleSectionCount === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 px-6 py-10 text-center" role="status">
+          <p className="font-medium text-foreground">No Help topics found</p>
+          <p className="mt-1 text-sm text-muted-foreground">Try a different word or clear your search.</p>
+        </div>
+      ) : null}
 
       <div className="space-y-4">
+        {matchesHelpSearch(search, searchableSections[0]) && (
         <Panel title="Spaces">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -84,7 +146,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[1]) && (
         <Panel title="Accounts and balances">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -106,7 +170,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[2]) && (
         <Panel title="Transactions">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -135,7 +201,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[3]) && (
         <Panel title="Budgets">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -156,7 +224,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[4]) && (
         <Panel title="Analysis">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -173,7 +243,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[5]) && (
         <Panel title="Buy now, pay later (BNPL)">
           <div className="space-y-3 text-sm text-muted-foreground">
             {!isPersonalSpace ? (
@@ -214,7 +286,9 @@ function Help() {
             )}
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[6]) && (
         <Panel title="Borrow tracking">
           <div className="space-y-3 text-sm text-muted-foreground">
             {!isPersonalSpace ? (
@@ -260,7 +334,9 @@ function Help() {
             )}
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[7]) && (
         <Panel title="Exporting and backing up">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -278,7 +354,9 @@ function Help() {
             </Link>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[8]) && (
         <Panel title="Finding pages in the navigation">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -294,7 +372,9 @@ function Help() {
             </p>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[9]) && (
         <Panel title="Keyboard and assistive technology">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
@@ -307,7 +387,9 @@ function Help() {
             </p>
           </div>
         </Panel>
+        )}
 
+        {matchesHelpSearch(search, searchableSections[10]) && (
         <Panel title="Quick troubleshooting">
           <div className="space-y-3 text-sm text-muted-foreground">
             <div>
@@ -347,6 +429,7 @@ function Help() {
             </div>
           </div>
         </Panel>
+        )}
       </div>
     </>
   );
