@@ -308,7 +308,7 @@ function NavLinks({
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
               )}
             >
-              <Icon className="size-4" /> More
+              <Icon aria-hidden="true" className="size-4" /> More
             </button>
           );
         }
@@ -317,6 +317,7 @@ function NavLinks({
           <Link
             key={item.to}
             to={item.to}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               active
@@ -324,7 +325,7 @@ function NavLinks({
                 : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
             )}
           >
-            <Icon className="size-4" /> {item.label}
+            <Icon aria-hidden="true" className="size-4" /> {item.label}
           </Link>
         );
       })}
@@ -447,7 +448,7 @@ function Layout() {
                 )}
               >
                 <span className="grid size-8 place-items-center rounded-xl">
-                  <Menu className="size-5" />
+                  <Menu aria-hidden="true" className="size-5" />
                 </span>
                 More
               </button>
@@ -459,6 +460,7 @@ function Layout() {
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "text-primary" : "text-muted-foreground",
@@ -470,7 +472,7 @@ function Layout() {
                   active && "bg-[image:var(--gradient-active)] shadow-sm",
                 )}
               >
-                <Icon className="size-5" />
+                <Icon aria-hidden="true" className="size-5" />
               </span>
               {item.label}
             </Link>
