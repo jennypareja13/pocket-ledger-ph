@@ -18,6 +18,7 @@ import { Route as ShellAccountsRouteImport } from './routes/_shell.accounts'
 import { Route as ShellAnalysisRouteImport } from './routes/_shell.analysis'
 import { Route as ShellBnplRouteImport } from './routes/_shell.bnpl'
 import { Route as ShellBudgetsRouteImport } from './routes/_shell.budgets'
+import { Route as ShellHelpRouteImport } from './routes/_shell.help'
 import { Route as ShellLoansRouteImport } from './routes/_shell.loans'
 import { Route as ShellReportsRouteImport } from './routes/_shell.reports'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
@@ -68,6 +69,11 @@ const ShellBudgetsRoute = ShellBudgetsRouteImport.update({
   path: '/budgets',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellHelpRoute = ShellHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellLoansRoute = ShellLoansRouteImport.update({
   id: '/loans',
   path: '/loans',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/analysis': typeof ShellAnalysisRoute
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
+  '/help': typeof ShellHelpRoute
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/analysis': typeof ShellAnalysisRoute
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
+  '/help': typeof ShellHelpRoute
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/_shell/analysis': typeof ShellAnalysisRoute
   '/_shell/bnpl': typeof ShellBnplRoute
   '/_shell/budgets': typeof ShellBudgetsRoute
+  '/_shell/help': typeof ShellHelpRoute
   '/_shell/loans': typeof ShellLoansRoute
   '/_shell/reports': typeof ShellReportsRoute
   '/_shell/settings': typeof ShellSettingsRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/analysis'
     | '/bnpl'
     | '/budgets'
+    | '/help'
     | '/loans'
     | '/reports'
     | '/settings'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/analysis'
     | '/bnpl'
     | '/budgets'
+    | '/help'
     | '/loans'
     | '/reports'
     | '/settings'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/_shell/analysis'
     | '/_shell/bnpl'
     | '/_shell/budgets'
+    | '/_shell/help'
     | '/_shell/loans'
     | '/_shell/reports'
     | '/_shell/settings'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellBudgetsRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/help': {
+      id: '/_shell/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof ShellHelpRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/loans': {
       id: '/_shell/loans'
       path: '/loans'
@@ -305,6 +324,7 @@ interface ShellRouteChildren {
   ShellAnalysisRoute: typeof ShellAnalysisRoute
   ShellBnplRoute: typeof ShellBnplRoute
   ShellBudgetsRoute: typeof ShellBudgetsRoute
+  ShellHelpRoute: typeof ShellHelpRoute
   ShellLoansRoute: typeof ShellLoansRoute
   ShellReportsRoute: typeof ShellReportsRoute
   ShellSettingsRoute: typeof ShellSettingsRoute
@@ -318,6 +338,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellAnalysisRoute: ShellAnalysisRoute,
   ShellBnplRoute: ShellBnplRoute,
   ShellBudgetsRoute: ShellBudgetsRoute,
+  ShellHelpRoute: ShellHelpRoute,
   ShellLoansRoute: ShellLoansRoute,
   ShellReportsRoute: ShellReportsRoute,
   ShellSettingsRoute: ShellSettingsRoute,

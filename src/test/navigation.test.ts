@@ -48,4 +48,9 @@ describe("isActiveNavItem", () => {
     expect(isActiveNavItem("/bnpl", "/budgets")).toBe(false);
     expect(isActiveNavItem("/bnpl", "/bnpl/details")).toBe(false);
   });
+
+  it("activates Help from the More menu", () => {
+    expect(isActiveNavItem("/help", "/help")).toBe(true);
+    expect(isActiveNavItem("/help", "/settings")).toBe(false);
+  });
 });
