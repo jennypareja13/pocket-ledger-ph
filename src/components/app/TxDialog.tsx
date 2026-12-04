@@ -57,11 +57,7 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
     : ["expense", "income", "transfer"];
 }
 
-export function nextTxTab(
-  current: TxType,
-  key: string,
-  available: TxType[],
-): TxType | null {
+export function nextTxTab(current: TxType, key: string, available: TxType[]): TxType | null {
   if (available.length === 0) return null;
   if (key === "Home") return available[0];
   if (key === "End") return available[available.length - 1];
