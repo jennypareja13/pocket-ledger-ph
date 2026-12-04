@@ -1,6 +1,17 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, CalendarClock, CircleHelp, LayoutDashboard, Layers, Menu, PiggyBank, Plus, Settings2, Wallet } from "lucide-react";
+import {
+  BarChart3,
+  CalendarClock,
+  CircleHelp,
+  LayoutDashboard,
+  Layers,
+  Menu,
+  PiggyBank,
+  Plus,
+  Settings2,
+  Wallet,
+} from "lucide-react";
 import { AppProvider, useApp, useSpace } from "@/components/app/AppProvider";
 import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
@@ -330,8 +341,9 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
           key={to}
           to={to}
           onClick={onNavigate}
+          aria-current={loc.pathname.startsWith(to) ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+            "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
             loc.pathname.startsWith(to)
               ? "bg-[image:var(--gradient-active)] text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
               : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
