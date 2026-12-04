@@ -288,8 +288,9 @@ function Help() {
               More for Accounts, Spaces & categories, Settings and Help.
             </p>
             <p>
-              The highlighted item shows the page you are currently viewing. If you are unsure what
-              an icon means, use its page label rather than relying on the picture alone.
+              The highlighted item shows the section you are currently viewing, including when
+              you open a nested page. If you are unsure what an icon means, use its page label
+              rather than relying on the picture alone.
             </p>
           </div>
         </Panel>

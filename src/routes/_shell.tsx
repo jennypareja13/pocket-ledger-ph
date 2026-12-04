@@ -293,7 +293,7 @@ function NavLinks({
       {getNavItems({ bnplEnabled: bnplOn, isDesktop: true }).map((item) => {
         const Icon = NAV_ICONS[item.icon];
         if (item.kind === "more") {
-          const active = MORE_NAV.some((entry) => loc.pathname.startsWith(entry.to));
+          const active = MORE_NAV.some((entry) => isActiveNavItem(entry.to, loc.pathname));
           return (
             <button
               key="more"
@@ -301,6 +301,7 @@ function NavLinks({
               onClick={onMoreClick}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 active
@@ -342,10 +343,10 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
           key={to}
           to={to}
           onClick={onNavigate}
-          aria-current={loc.pathname.startsWith(to) ? "page" : undefined}
+          aria-current={isActiveNavItem(to, loc.pathname) ? "page" : undefined}
           className={cn(
             "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            loc.pathname.startsWith(to)
+            isActiveNavItem(to, loc.pathname)
               ? "bg-[image:var(--gradient-active)] text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
               : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
           )}
@@ -384,7 +385,7 @@ function Layout() {
         <Sheet open={desktopMoreOpen} onOpenChange={setDesktopMoreOpen}>
           <SheetContent side="left" className="border-sidebar-border bg-sidebar/95">
             <SheetHeader>
-              <SheetTitle>{APP_NAME}</SheetTitle>
+              <SheetTitle>More</SheetTitle>
             </SheetHeader>
             <div className="px-2 pb-6">
               <MoreLinks onNavigate={() => setDesktopMoreOpen(false)} />
@@ -434,7 +435,7 @@ function Layout() {
       >
         {getNavItems({ bnplEnabled: bnplOn, isDesktop: false }).map((item) => {
           if (item.kind === "more") {
-            const active = MORE_NAV.some((entry) => loc.pathname.startsWith(entry.to));
+            const active = MORE_NAV.some((entry) => isActiveNavItem(entry.to, loc.pathname));
             return (
               <button
                 key="more"
@@ -442,12 +443,18 @@ function Layout() {
                 onClick={() => setMoreOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={moreOpen}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                <span className="grid size-8 place-items-center rounded-xl">
+                <span
+                  className={cn(
+                    "grid size-8 place-items-center rounded-xl",
+                    active && "bg-[image:var(--gradient-active)] shadow-sm",
+                  )}
+                >
                   <Menu aria-hidden="true" className="size-5" />
                 </span>
                 More
@@ -482,7 +489,7 @@ function Layout() {
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent side="bottom" className="border-sidebar-border bg-sidebar/95">
           <SheetHeader>
-            <SheetTitle>{APP_NAME}</SheetTitle>
+            <SheetTitle>More</SheetTitle>
           </SheetHeader>
           <div className="px-2 pb-6">
             <MoreLinks onNavigate={() => setMoreOpen(false)} />

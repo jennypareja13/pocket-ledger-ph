@@ -37,20 +37,23 @@ describe("isActiveNavItem", () => {
     expect(isActiveNavItem("/", "/transactions")).toBe(false);
   });
 
-  it("activates Budgets only on /budgets, not on BNPL or the legacy loans path", () => {
+  it("activates Budgets on its own route and nested pages, but not similarly prefixed routes", () => {
     expect(isActiveNavItem("/budgets", "/budgets")).toBe(true);
+    expect(isActiveNavItem("/budgets", "/budgets/categories")).toBe(true);
+    expect(isActiveNavItem("/budgets", "/budget-settings")).toBe(false);
     expect(isActiveNavItem("/budgets", "/bnpl")).toBe(false);
     expect(isActiveNavItem("/budgets", "/loans")).toBe(false);
   });
 
-  it("activates BNPL only on the exact /bnpl path", () => {
+  it("activates BNPL on its own route and nested pages, but not other routes", () => {
     expect(isActiveNavItem("/bnpl", "/bnpl")).toBe(true);
+    expect(isActiveNavItem("/bnpl", "/bnpl/details")).toBe(true);
     expect(isActiveNavItem("/bnpl", "/budgets")).toBe(false);
-    expect(isActiveNavItem("/bnpl", "/bnpl/details")).toBe(false);
   });
 
-  it("activates Help from the More menu", () => {
+  it("activates Help from the More menu, including nested Help pages", () => {
     expect(isActiveNavItem("/help", "/help")).toBe(true);
+    expect(isActiveNavItem("/help", "/help/privacy")).toBe(true);
     expect(isActiveNavItem("/help", "/settings")).toBe(false);
   });
 });
