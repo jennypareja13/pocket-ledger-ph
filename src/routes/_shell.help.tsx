@@ -61,18 +61,18 @@ function Help() {
         <Panel title="Spaces">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              A space keeps a set of accounts, transactions and budgets separate from other
-              spaces. Use a Personal space for your own money. Use a Managed sub-space for money
-              you hold for someone else; it is kept separate from your personal balance.
+              A space keeps a set of accounts, transactions and budgets separate from other spaces. Use a
+              Personal space for your own money. Use a Managed sub-space for money you hold for
+              someone else; it is kept separate from your personal balance.
             </p>
             <p>
-              Your primary Personal space is the Main Space. BNPL and Borrow tracking are
-              available in Personal spaces, not Managed sub-spaces, and each Personal space has
-              its own settings. Switch spaces using the picker at the top of the app.
+              Your primary Personal space is the Main Space. BNPL and Borrow tracking are available in
+              Personal spaces, not Managed sub-spaces, and each Personal space has its own
+              settings. Switch spaces using the picker at the top of the app.
             </p>
             <p>
-              You can archive a space to hide it from normal use. An empty secondary Personal
-              space must be archived before it can be deleted. Spaces with accounts, transactions,
+              You can archive a space to hide it from normal use. An empty secondary Personal space
+              must be archived before it can be deleted. Spaces with accounts, transactions,
               budgets, loans, borrowers or child spaces cannot be deleted, and the Main Space is
               protected.
             </p>
@@ -107,9 +107,9 @@ function Help() {
         <Panel title="Transactions">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              Use Add transaction to record an Expense, Income or Transfer. Choose the date,
-              amount, account and a category when one applies. Add a note if you need context for
-              the entry.
+              Use Add transaction to record an Expense, Income or Transfer. Choose the date, amount,
+              account and a category when one applies. Add a note if you need context for the
+              entry.
             </p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Expense: money leaving an account, such as groceries.</li>
@@ -117,15 +117,18 @@ function Help() {
               <li>Transfer: money moved from one of your accounts to another.</li>
             </ul>
             <p>
-              Example: record ₱250 spent on groceries as an Expense from your Cash account. If
-              you move ₱1,000 from Cash to your Bank account, record a Transfer between those
-              accounts instead of recording income and an expense.
+              Example: record ₱250 spent on groceries as an Expense from your Cash account. If you move
+              ₱1,000 from Cash to your Bank account, record a Transfer between those accounts
+              instead of recording income and an expense.
             </p>
             <p>
               Use the Transactions page to review your records. Editing an entry updates the
               recorded movement and the balance derived from it.
             </p>
-            <Link className="font-medium text-primary underline underline-offset-4" to="/transactions">
+            <Link
+              className="font-medium text-primary underline underline-offset-4"
+              to="/transactions"
+            >
               View transactions
             </Link>
           </div>
@@ -134,9 +137,9 @@ function Help() {
         <Panel title="Budgets">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              A budget sets a monthly spending limit for an expense category. Create one for
-              categories you want to watch, such as Food or Transport. The page compares recorded
-              spending with the limit and shows what remains or how much you are over.
+              A budget sets a monthly spending limit for an expense category. Create one for categories
+              you want to watch, such as Food or Transport. The page compares recorded spending
+              with the limit and shows what remains or how much you are over.
             </p>
             <p>
               Example: if your Food budget is ₱4,000 and you have recorded ₱2,500 in Food expenses,
@@ -179,14 +182,14 @@ function Help() {
             ) : bnplOn ? (
               <>
                 <p>
-                  BNPL helps you track purchases paid through installment providers. Add a plan
-                  with its purchase details and installment schedule, then review upcoming and
-                  overdue amounts on the BNPL page.
+                  BNPL helps you track purchases paid through installment providers. Add a plan with its
+                  purchase details and installment schedule, then review upcoming and overdue
+                  amounts on the BNPL page.
                 </p>
                 <p>
-                  When you pay a provider, record the platform payment in BNPL so the related
-                  installments are updated together. You can also review your own monthly
-                  allowance and budget limits there.
+                  When you pay a provider, record the platform payment in BNPL so the related installments
+                  are updated together. You can also review your own monthly allowance and budget
+                  limits there.
                 </p>
                 <Link className="font-medium text-primary underline underline-offset-4" to="/bnpl">
                   Open BNPL
@@ -195,11 +198,14 @@ function Help() {
             ) : (
               <>
                 <p>
-                  BNPL tracking is currently turned off in the Main Space, so its page is hidden
-                  from navigation. Your existing BNPL records are preserved. You can turn tracking
-                  back on in Settings.
+                  BNPL tracking is currently turned off in this Personal space, so its page is hidden from
+                  navigation. Your existing BNPL records are preserved. You can turn tracking back
+                  on in Settings.
                 </p>
-                <Link className="font-medium text-primary underline underline-offset-4" to="/settings">
+                <Link
+                  className="font-medium text-primary underline underline-offset-4"
+                  to="/settings"
+                >
                   Open Settings
                 </Link>
               </>
@@ -217,30 +223,30 @@ function Help() {
             ) : borrowOn ? (
               <>
                 <p>
-                  Use Borrow when you lend money to someone. Add an Expense with the Borrow
-                  category and choose or enter the person's name. When they pay you back, add an
-                  Income with the Borrow repaid category and choose the same person.
+                  Use Borrow when you lend money to someone. Add an Expense with the Borrow category and
+                  choose or enter the person's name. When they pay you back, add an Income with
+                  the Borrow repaid category and choose the same person.
                 </p>
                 <p>
-                  Example: record ₱500 lent to Ana as Borrow. When Ana returns ₱200, record ₱200
-                  as Borrow repaid for Ana. PocketVault shows the remaining amount she owes.
+                  Example: record ₱500 lent to Ana as Borrow. When Ana returns ₱200, record ₱200 as Borrow
+                  repaid for Ana. PocketVault shows the remaining amount she owes.
                 </p>
                 <p>
-                  Borrow and Borrow repaid entries affect account balances, but are excluded from
-                  income, expense, budget and Analysis totals. If a person is not available when
+                  Borrow and Borrow repaid entries affect account balances, but are excluded from income,
+                  expense, budget and Analysis totals. If a person is not available when
                   recording repayment, check that they still have an outstanding balance.
                 </p>
               </>
             ) : (
               <>
                 <p>
-                  Borrow tracking is currently turned off in the Main Space. Its categories are
-                  hidden when creating new transactions, and the Money borrowed panel is not
-                  shown. Existing Borrow records are preserved.
+                  Borrow tracking is currently turned off in this Personal space. Its categories are hidden
+                  when creating new transactions, and the Money borrowed panel is not shown.
+                  Existing Borrow records are preserved.
                 </p>
                 <p>
-                  To use it, turn on Borrow tracking in Settings. It is optional and does not
-                  change the way ordinary income or expenses are recorded.
+                  To use it, turn on Borrow tracking in Settings for this Personal space. It is optional
+                  and does not change the way ordinary income or expenses are recorded.
                 </p>
                 <Link className="font-medium text-primary underline underline-offset-4" to="/settings">
                   Open Settings
@@ -253,14 +259,14 @@ function Help() {
         <Panel title="Exporting and backing up">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              Settings lets you export the selected space's transactions to CSV for a date range,
-              or download a JSON backup of your records. A backup can be used with the app's
-              restore option.
+              Settings lets you export the selected space's transactions to CSV for a date range or
+              download a JSON backup of your records. A backup can be used with the app's restore
+              option.
             </p>
             <p>
-              Keep backup files somewhere private and secure because they contain personal
-              financial information. When restoring, existing records are left unchanged and
-              only new records are imported.
+              Keep backup files somewhere private and secure because they contain personal financial
+              information. When restoring, existing records are left unchanged and only new
+              records are imported.
             </p>
             <Link className="font-medium text-primary underline underline-offset-4" to="/settings">
               Open Settings & sync
@@ -273,8 +279,8 @@ function Help() {
             <div>
               <p className="font-medium text-foreground">I cannot see BNPL in the menu.</p>
               <p>
-                BNPL appears when tracking is enabled in the selected Personal space. Switch
-                out of any Managed sub-space and check Settings.
+                BNPL appears when tracking is enabled in the selected Personal space. Switch out of any
+                Managed sub-space and check Settings.
               </p>
             </div>
             <div>
@@ -301,8 +307,8 @@ function Help() {
             <div>
               <p className="font-medium text-foreground">I still need help.</p>
               <p>
-                Check the Sync status in the app, then review Settings & sync for backup and
-                restore options. Do not share your password or backup file with anyone.
+                Check the Sync status in the app, then review Settings & sync for backup and restore
+                options. Do not share your password or backup file with anyone.
               </p>
             </div>
           </div>
