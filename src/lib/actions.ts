@@ -71,7 +71,10 @@ export async function deleteEmptySpace(store: LedgerStore, spaceId: string) {
   const snap = store.getSnapshot();
   const space = snap.spaces.find((item) => item.id === spaceId);
   if (!space) throw new Error("Space not found.");
-  if (space.data.type === "personal" && mainPersonalSpaceId(snap.spaces) === spaceId)
+  if (
+    space.data.type === "personal" &&
+    mainPersonalSpaceId(snap.spaces) === spaceId
+  )
     throw new Error("The Main Space cannot be deleted.");
   if (space.data.type === "personal" && !space.data.archived)
     throw new Error("Archive this Personal space before deleting it.");
@@ -82,9 +85,7 @@ export async function deleteEmptySpace(store: LedgerStore, spaceId: string) {
     snap.borrowers.some((item) => item.space_id === spaceId) ||
     snap.loans.some((item) => item.space_id === spaceId);
   if (hasRecords)
-    throw new Error(
-      "This space contains financial records. Keep it archived to preserve its history.",
-    );
+    throw new Error("This space contains financial records. Keep it archived to preserve its history.");
   const hasChildren = snap.spaces.some(
     (item) => item.id !== spaceId && item.data.parent_space_id === spaceId,
   );

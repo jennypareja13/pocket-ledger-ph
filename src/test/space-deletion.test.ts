@@ -57,12 +57,7 @@ describe("safe Personal space deletion", () => {
     await createAccount(store, investmentId, "Investment cash", "cash", 0);
     const investment = store.getSnapshot().spaces.find((item) => item.id === investmentId);
     if (!investment) throw new Error("Investment space was not created.");
-    await store.save(
-      "space",
-      investmentId,
-      { ...investment.data, archived: true },
-      investmentId,
-    );
+    await store.save("space", investmentId, { ...investment.data, archived: true }, investmentId);
 
     await expect(deleteEmptySpace(store, investmentId)).rejects.toThrow(
       "contains financial records",

@@ -165,32 +165,30 @@ function Spaces() {
               {canDeleteSpace(s.id) &&
                 (s.data.type === "managed" ||
                   (s.data.archived && s.id !== protectedMainSpaceId)) && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button size="sm" variant="ghost" className="text-destructive">
-                        Delete
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this empty space?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This permanently removes the space and its categories. It cannot be
-                          undone. Spaces with accounts, transactions, budgets, loans, borrowers, or
-                          child spaces cannot be deleted. The Main Space is protected.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => removeSpace(s.id, s.data.parent_space_id)}
-                        >
-                          Delete space
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="sm" variant="ghost" className="text-destructive">
+                      Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete this empty space?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This permanently removes the space and its categories. It cannot be undone.
+                        Spaces with accounts, transactions, budgets, loans, borrowers, or child
+                        spaces cannot be deleted. The Main Space is protected.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => removeSpace(s.id, s.data.parent_space_id)}>
+                        Delete space
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
             </div>
           </div>
         ))}

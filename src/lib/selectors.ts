@@ -125,7 +125,10 @@ export function budgetRows(
 export function mainPersonalSpaceId(spaces: Space[]): string | undefined {
   return spaces
     .filter((space) => space.data.type === "personal")
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))[0]?.id;
+    .sort(
+      (a, b) =>
+        a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+    )[0]?.id;
 }
 
 export function mainSpaces(spaces: Space[]) {
