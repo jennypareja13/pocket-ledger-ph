@@ -220,15 +220,7 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-export function Bar({
-  pct,
-  over,
-  label,
-}: {
-  pct: number;
-  over?: boolean;
-  label: string;
-}) {
+export function Bar({ pct, over, label }: { pct: number; over?: boolean; label: string }) {
   const actualPct = Number.isFinite(pct) ? Math.max(0, pct) : 0;
   const boundedPct = Math.min(100, actualPct);
 
