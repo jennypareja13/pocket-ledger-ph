@@ -208,27 +208,46 @@ export function SyncDot({ state }: { state: SyncState }) {
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> {label}
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground"
+    >
+      <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+      <span>{label}</span>
     </div>
   );
 }
 
-export function Bar({ pct, over }: { pct: number; over?: boolean }) {
+export function Bar({
+  pct,
+  over,
+  label,
+}: {
+  pct: number;
+  over?: boolean;
+  label: string;
+}) {
+  const actualPct = Number.isFinite(pct) ? Math.max(0, pct) : 0;
+  const boundedPct = Math.min(100, actualPct);
+
   return (
     <div
       className="h-2 w-full overflow-hidden rounded-full bg-muted"
       role="progressbar"
-      aria-valuenow={pct}
+      aria-label={label}
+      aria-valuenow={boundedPct}
       aria-valuemin={0}
       aria-valuemax={100}
+      aria-valuetext={`${actualPct}% used`}
     >
       <div
         className={cn(
-          "h-full rounded-full transition-all",
-          over ? "bg-expense" : pct > 85 ? "bg-warning" : "bg-primary",
+          "h-full rounded-full transition-all motion-reduce:transition-none",
+          over ? "bg-expense" : actualPct > 85 ? "bg-warning" : "bg-primary",
         )}
-        style={{ width: `${Math.min(100, pct)}%` }}
+        style={{ width: `${boundedPct}%` }}
       />
     </div>
   );
