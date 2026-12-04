@@ -297,14 +297,13 @@ function Help() {
         <Panel title="Keyboard and assistive technology">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              When the Add transaction dialog is open, use the Left and Right Arrow keys to move
-              between Expense, Income and Transfer. Home moves to the first tab and End moves to
-              the last tab. You can also select a tab with Enter or Space.
+              In the Add transaction dialog, use Left or Right Arrow to move between Expense,
+              Income and Transfer. Press Home for Expense or End for Transfer. Enter or Space
+              selects the focused tab.
             </p>
             <p>
-              Budget progress indicators include the category name and the percentage used for
-              assistive technology. Loading messages are announced when a page or section is
-              waiting for content.
+              Budget progress bars announce the category and actual percentage used. Loading
+              messages are announced while content is being prepared.
             </p>
           </div>
         </Panel>
