@@ -110,8 +110,8 @@ function Help() {
         <Panel title="Transactions">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
-              Use Add transaction to record an Expense, Income or Transfer. Choose the date,
-              amount, account and a category when one applies. Add a note if you need context for the entry.
+              Use Add transaction to record an Expense, Income or Transfer. Choose the date, amount,
+              account and a category when one applies. Add a note if you need context for the entry.
             </p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Expense: money leaving an account, such as groceries.</li>
@@ -269,9 +269,9 @@ function Help() {
               option.
             </p>
             <p>
-              Keep backup files somewhere private and secure because they contain personal
-              financial information. When restoring, existing records are left unchanged and only new
-              records are imported.
+              Keep backup files somewhere private and secure because they contain personal financial
+              information. When restoring, existing records are left unchanged and only new records
+              are imported.
             </p>
             <Link className="font-medium text-primary underline underline-offset-4" to="/settings">
               Open Settings & sync
