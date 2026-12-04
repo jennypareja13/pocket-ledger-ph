@@ -345,9 +345,11 @@ export function TxDialog() {
                   ref={(node) => {
                     tabRefs.current[t.value] = node;
                   }}
+                  id={`transaction-type-tab-${t.value}`}
                   type="button"
                   role="tab"
                   aria-selected={type === t.value}
+                  aria-controls="transaction-type-panel"
                   tabIndex={type === t.value ? 0 : -1}
                   onClick={() => selectType(t.value)}
                   onKeyDown={handleTabKeyDown}
@@ -364,7 +366,13 @@ export function TxDialog() {
             })}
           </div>
         )}
-        {activeAccounts.length === 0 ? (
+        <div
+          role={!edit && tabs.length > 1 ? "tabpanel" : undefined}
+          id={!edit && tabs.length > 1 ? "transaction-type-panel" : undefined}
+          aria-labelledby={!edit && tabs.length > 1 ? `transaction-type-tab-${type}` : undefined}
+          tabIndex={activeAccounts.length === 0 && !edit && tabs.length > 1 ? 0 : undefined}
+        >
+          {activeAccounts.length === 0 ? (
           <p className="rounded-lg bg-warning-soft p-3 text-sm">
             Add an account in this space first (Accounts page).
           </p>
@@ -601,7 +609,8 @@ export function TxDialog() {
               </div>
             </div>
           </form>
-        )}
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
