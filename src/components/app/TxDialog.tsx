@@ -59,13 +59,13 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
 
 export function nextTxTab(current: TxType, key: string, available: TxType[]): TxType | null {
   if (available.length === 0) return null;
-  if (key === "Home") return available[0];
-  if (key === "End") return available[available.length - 1];
+  if (key === "Home") return available[0] ?? null;
+  if (key === "End") return available[available.length - 1] ?? null;
   if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
 
   const currentIndex = Math.max(0, available.indexOf(current));
   const direction = key === "ArrowRight" ? 1 : -1;
-  return available[(currentIndex + direction + available.length) % available.length];
+  return available[(currentIndex + direction + available.length) % available.length] ?? null;
 }
 
 export function TxDialog() {
