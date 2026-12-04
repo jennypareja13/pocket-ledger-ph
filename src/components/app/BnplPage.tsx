@@ -388,7 +388,11 @@ export function BnplPage() {
                       {formatPHP(v.committed)} / {formatPHP(dueVsBudget.limit)}
                     </span>
                   </div>
-                  <Bar pct={dueVsBudget.percent} over={dueVsBudget.over} />
+                  <Bar
+                    pct={dueVsBudget.percent}
+                    over={dueVsBudget.over}
+                    label="BNPL due this month budget progress"
+                  />
                   <p className="text-xs text-muted-foreground">
                     {dueVsBudget.percent}% of this month's budget
                   </p>
@@ -406,7 +410,11 @@ export function BnplPage() {
                       {formatPHP(budgetVsAllowance.amount)} / {formatPHP(budgetVsAllowance.limit)}
                     </span>
                   </div>
-                  <Bar pct={budgetVsAllowance.percent} over={budgetVsAllowance.over} />
+                  <Bar
+                    pct={budgetVsAllowance.percent}
+                    over={budgetVsAllowance.over}
+                    label="BNPL budget share of monthly allowance"
+                  />
                   <p className="text-xs text-muted-foreground">
                     {budgetVsAllowance.percent}% of your monthly allowance
                   </p>
@@ -459,7 +467,10 @@ export function BnplPage() {
                   </span>
                   <span className="num">{formatPHP(p.owed)} left</span>
                 </div>
-                <Bar pct={p.total ? Math.round((p.paidCount / p.total) * 100) : 0} />
+                <Bar
+                  pct={p.total ? Math.round((p.paidCount / p.total) * 100) : 0}
+                  label={`Installment progress for ${p.plan.data.label}`}
+                />
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
                     {p.paidCount} of {p.total} paid

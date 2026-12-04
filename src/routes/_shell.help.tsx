@@ -294,6 +294,19 @@ function Help() {
           </div>
         </Panel>
 
+        <Panel title="Keyboard and assistive technology">
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Use Left and Right Arrow to move between the three transaction types. Home selects
+              Expense; End selects Transfer. Enter or Space activates the focused tab.
+            </p>
+            <p>
+              Budget progress bars announce the category and actual percentage used. Loading
+              messages are announced while content is being prepared.
+            </p>
+          </div>
+        </Panel>
+
         <Panel title="Quick troubleshooting">
           <div className="space-y-3 text-sm text-muted-foreground">
             <div>

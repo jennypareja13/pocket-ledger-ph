@@ -79,7 +79,7 @@ export function BnplPaymentEditDialog({
   const provider = paidItems.find((item) => item.provider)?.provider;
   return (
     <Dialog open={!!payment} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit BNPL payment</DialogTitle>
         </DialogHeader>

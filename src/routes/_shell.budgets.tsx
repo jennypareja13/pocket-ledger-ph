@@ -157,7 +157,7 @@ function Budgets() {
                   of {formatPHP(r.limit)}
                 </span>
               </p>
-              <Bar pct={r.pct} over={r.over} />
+              <Bar pct={r.pct} over={r.over} label={`${r.category.data.name} budget progress`} />
               <div className="mt-3 flex justify-between text-sm">
                 <span>
                   {r.over ? "Over budget" : "Remaining"}:{" "}

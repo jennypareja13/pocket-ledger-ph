@@ -74,7 +74,7 @@ export function ServiceWorkerUpdatePrompt() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm shadow-lg md:bottom-4"
+      className="fixed inset-x-3 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm shadow-lg md:bottom-4"
     >
       <span>
         {warmWarning

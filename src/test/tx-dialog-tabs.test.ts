@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableTxTabs } from "@/components/app/TxDialog";
+import { availableTxTabs, nextTxTab } from "@/components/app/TxDialog";
 
 describe("availableTxTabs", () => {
   it("shows only Expense, Income and Transfer for a new transaction", () => {
@@ -40,5 +40,25 @@ describe("availableTxTabs", () => {
       "income",
       "transfer",
     ]);
+  });
+});
+
+describe("nextTxTab", () => {
+  const tabs = ["expense", "income", "transfer"] as const;
+
+  it("moves forward and wraps from the last tab", () => {
+    expect(nextTxTab("expense", "ArrowRight", [...tabs])).toBe("income");
+    expect(nextTxTab("transfer", "ArrowRight", [...tabs])).toBe("expense");
+  });
+
+  it("moves backward and wraps from the first tab", () => {
+    expect(nextTxTab("income", "ArrowLeft", [...tabs])).toBe("expense");
+    expect(nextTxTab("expense", "ArrowLeft", [...tabs])).toBe("transfer");
+  });
+
+  it("supports Home and End and ignores unrelated keys", () => {
+    expect(nextTxTab("income", "Home", [...tabs])).toBe("expense");
+    expect(nextTxTab("income", "End", [...tabs])).toBe("transfer");
+    expect(nextTxTab("income", "Enter", [...tabs])).toBeNull();
   });
 });

@@ -213,7 +213,7 @@ function Analysis() {
                     {formatPHP(c.value)} · {((c.value / totals.expense) * 100).toFixed(1)}%
                   </span>
                 </div>
-                <Bar pct={(c.value / totals.expense) * 100} />
+                <Bar pct={(c.value / totals.expense) * 100} label={`Expense share for ${c.name}`} />
               </div>
             ))}
           </Panel>
