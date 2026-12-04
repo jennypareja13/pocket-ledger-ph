@@ -388,7 +388,11 @@ export function BnplPage() {
                       {formatPHP(v.committed)} / {formatPHP(dueVsBudget.limit)}
                     </span>
                   </div>
-                  <Bar pct={dueVsBudget.percent} over={dueVsBudget.over} label="BNPL due this month budget progress" />
+                  <Bar
+                    pct={dueVsBudget.percent}
+                    over={dueVsBudget.over}
+                    label="BNPL due this month budget progress"
+                  />
                   <p className="text-xs text-muted-foreground">
                     {dueVsBudget.percent}% of this month's budget
                   </p>
@@ -406,7 +410,11 @@ export function BnplPage() {
                       {formatPHP(budgetVsAllowance.amount)} / {formatPHP(budgetVsAllowance.limit)}
                     </span>
                   </div>
-                  <Bar pct={budgetVsAllowance.percent} over={budgetVsAllowance.over} label="BNPL budget share of monthly allowance" />
+                  <Bar
+                    pct={budgetVsAllowance.percent}
+                    over={budgetVsAllowance.over}
+                    label="BNPL budget share of monthly allowance"
+                  />
                   <p className="text-xs text-muted-foreground">
                     {budgetVsAllowance.percent}% of your monthly allowance
                   </p>
