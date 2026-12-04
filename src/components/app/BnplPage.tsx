@@ -215,7 +215,7 @@ export function BnplPage() {
         title="Buy now, pay later"
         subtitle={`Payments are only marked paid when you confirm them. ${formatMonth(v.month)}.`}
         actions={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <BnplCostCalculator
               currentMonthDue={v.committed}
               budget={savedBudget}
@@ -223,7 +223,7 @@ export function BnplPage() {
             />
             <Button
               size="sm"
-              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
+              className="w-full min-w-0 justify-center gap-1 px-2 text-xs sm:w-auto sm:flex-none"
               onClick={() => setCreating(true)}
             >
               <Plus /> New plan
@@ -232,7 +232,7 @@ export function BnplPage() {
               type="button"
               variant="outline"
               size="sm"
-              className="min-w-0 flex-1 gap-1 px-2 text-xs sm:flex-none"
+              className="w-full min-w-0 justify-center gap-1 px-2 text-xs sm:w-auto sm:flex-none"
               onClick={scrollToPlatformPayments}
             >
               Pay
