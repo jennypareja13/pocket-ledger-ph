@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, CalendarClock, LayoutDashboard, Menu, PiggyBank, Plus } from "lucide-react";
+import { BarChart3, CalendarClock, CircleHelp, LayoutDashboard, Layers, Menu, PiggyBank, Plus, Settings2, Wallet } from "lucide-react";
 import { AppProvider, useApp, useSpace } from "@/components/app/AppProvider";
 import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
@@ -40,10 +40,10 @@ export const Route = createFileRoute("/_shell")({
 });
 
 const MORE_NAV = [
-  { to: "/accounts", label: "Accounts" },
-  { to: "/spaces", label: "Spaces & categories" },
-  { to: "/settings", label: "Settings" },
-  { to: "/help", label: "Help" },
+  { to: "/accounts", label: "Accounts", icon: Wallet },
+  { to: "/spaces", label: "Spaces & categories", icon: Layers },
+  { to: "/settings", label: "Settings", icon: Settings2 },
+  { to: "/help", label: "Help", icon: CircleHelp },
 ];
 
 const NAV_ICONS = {
@@ -325,7 +325,7 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
   const loc = useLocation();
   return (
     <nav className="space-y-0.5" aria-label="More pages">
-      {MORE_NAV.map(({ to, label }) => (
+      {MORE_NAV.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
@@ -337,6 +337,7 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
               : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
           )}
         >
+          <Icon aria-hidden="true" className="size-4 shrink-0" />
           {label}
         </Link>
       ))}
