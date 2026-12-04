@@ -279,6 +279,21 @@ function Help() {
           </div>
         </Panel>
 
+        <Panel title="Finding pages in the navigation">
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Navigation icons are visual shortcuts shown beside page names. The text label is the
+              clearest guide to each destination. On desktop, the main pages appear in the sidebar
+              and the remaining pages are under More. On mobile, use the bottom navigation and open
+              More for Accounts, Spaces & categories, Settings and Help.
+            </p>
+            <p>
+              The highlighted item shows the page you are currently viewing. If you are unsure what
+              an icon means, use its page label rather than relying on the picture alone.
+            </p>
+          </div>
+        </Panel>
+
         <Panel title="Quick troubleshooting">
           <div className="space-y-3 text-sm text-muted-foreground">
             <div>
