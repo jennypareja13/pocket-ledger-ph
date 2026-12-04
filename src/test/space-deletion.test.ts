@@ -14,25 +14,20 @@ async function setup() {
 describe("safe Personal space deletion", () => {
   it("deletes an archived empty secondary Personal space and its categories", async () => {
     const { store, mainId, investmentId } = await setup();
-    const categoriesBefore = store.getSnapshot().categories.filter(
-      (item) => item.space_id === investmentId,
-    );
+    const categoriesBefore = store
+      .getSnapshot()
+      .categories.filter((item) => item.space_id === investmentId);
     expect(categoriesBefore.length).toBeGreaterThan(0);
     const investment = store.getSnapshot().spaces.find((item) => item.id === investmentId);
     if (!investment) throw new Error("Investment space was not created.");
-    await store.save(
-      "space",
-      investmentId,
-      { ...investment.data, archived: true },
-      investmentId,
-    );
+    await store.save("space", investmentId, { ...investment.data, archived: true }, investmentId);
 
     await deleteEmptySpace(store, investmentId);
 
     expect(store.get(investmentId)?.deleted).toBe(true);
-    expect(
-      store.getSnapshot().categories.some((item) => item.space_id === investmentId),
-    ).toBe(false);
+    expect(store.getSnapshot().categories.some((item) => item.space_id === investmentId)).toBe(
+      false,
+    );
     expect(store.get(mainId)?.deleted).toBe(false);
   });
 
