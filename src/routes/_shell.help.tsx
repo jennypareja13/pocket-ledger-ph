@@ -27,10 +27,9 @@ export const Route = createFileRoute("/_shell/help")({
 function Help() {
   const { snap } = useApp();
   const { space } = useSpace();
-  const isMainSpace =
-    !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
-  const bnplOn = isMainSpace && !!space && bnplEnabled(snap, space.id);
-  const borrowOn = isMainSpace && !!space && borrowTrackingEnabled(snap, space.id);
+  const isPersonalSpace = !!space && mainSpaces(snap.spaces).some((item) => item.id === space.id);
+  const bnplOn = isPersonalSpace && !!space && bnplEnabled(snap, space.id);
+  const borrowOn = isPersonalSpace && !!space && borrowTrackingEnabled(snap, space.id);
 
   return (
     <>
@@ -67,8 +66,9 @@ function Help() {
               you hold for someone else; it is kept separate from your personal balance.
             </p>
             <p>
-              The Main Space is your primary Personal space. BNPL and Borrow tracking settings
-              are available there. You can switch spaces using the picker at the top of the app.
+              Your primary Personal space is the Main Space. BNPL and Borrow tracking are
+              available in Personal spaces, not Managed sub-spaces, and each Personal space has
+              its own settings. Switch spaces using the picker at the top of the app.
             </p>
             <p>
               You can archive a space to hide it from normal use. An empty secondary Personal
@@ -171,10 +171,10 @@ function Help() {
 
         <Panel title="Buy now, pay later (BNPL)">
           <div className="space-y-3 text-sm text-muted-foreground">
-            {!isMainSpace ? (
+            {!isPersonalSpace ? (
               <p>
-                BNPL tracking is managed from the Main Space. Switch to your Main Space to view
-                its BNPL status and plans.
+                BNPL tracking is available in Personal spaces, not Managed sub-spaces. Switch to
+                a Personal space to view its BNPL status and plans.
               </p>
             ) : bnplOn ? (
               <>
@@ -209,10 +209,10 @@ function Help() {
 
         <Panel title="Borrow tracking">
           <div className="space-y-3 text-sm text-muted-foreground">
-            {!isMainSpace ? (
+            {!isPersonalSpace ? (
               <p>
-                Borrow tracking is available only in the Main Space. Switch to your Main Space to
-                check its setting.
+                Borrow tracking is available in Personal spaces, not Managed sub-spaces. Switch
+                to a Personal space to check its setting.
               </p>
             ) : borrowOn ? (
               <>
@@ -273,15 +273,15 @@ function Help() {
             <div>
               <p className="font-medium text-foreground">I cannot see BNPL in the menu.</p>
               <p>
-                BNPL appears when tracking is enabled in the Main Space. Switch to the Main Space
-                and check Settings.
+                BNPL appears when tracking is enabled in the selected Personal space. Switch
+                out of any Managed sub-space and check Settings.
               </p>
             </div>
             <div>
               <p className="font-medium text-foreground">The Borrow category is missing.</p>
               <p>
-                Borrow categories are available only when Borrow tracking is enabled in the Main
-                Space. Check Settings and make sure the correct space is selected.
+                Borrow categories are available when Borrow tracking is enabled in the selected
+                Personal space. Check Settings and make sure you are not in a Managed sub-space.
               </p>
             </div>
             <div>
