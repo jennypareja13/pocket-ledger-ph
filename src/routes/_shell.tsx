@@ -43,6 +43,7 @@ const MORE_NAV = [
   { to: "/accounts", label: "Accounts" },
   { to: "/spaces", label: "Spaces & categories" },
   { to: "/settings", label: "Settings" },
+  { to: "/help", label: "Help" },
 ];
 
 const NAV_ICONS = {
