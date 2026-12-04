@@ -29,9 +29,7 @@ describe("deleteEmptySpace", () => {
     await createAccount(store, managed, "Fund cash", "cash", 0);
     const before = structuredClone(store.all());
 
-    await expect(deleteEmptySpace(store, managed)).rejects.toThrow(
-      "contains financial records",
-    );
+    await expect(deleteEmptySpace(store, managed)).rejects.toThrow("contains financial records");
     expect(store.all()).toEqual(before);
   });
 
