@@ -373,242 +373,242 @@ export function TxDialog() {
           tabIndex={activeAccounts.length === 0 && !edit && tabs.length > 1 ? 0 : undefined}
         >
           {activeAccounts.length === 0 ? (
-          <p className="rounded-lg bg-warning-soft p-3 text-sm">
-            Add an account in this space first (Accounts page).
-          </p>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label={type === "adjustment" ? "Adjustment (₱, can be negative)" : "Amount (₱)"}
-                htmlFor="tx-amount"
-              >
-                <Input
-                  id="tx-amount"
-                  inputMode="decimal"
-                  autoFocus
-                  placeholder="0.00"
-                  value={f.amount}
-                  onChange={set("amount")}
-                  required
-                  className="num"
-                />
-              </Field>
-              <Field label="Date" htmlFor="tx-date">
-                <Input id="tx-date" type="date" value={f.date} onChange={set("date")} required />
-              </Field>
-            </div>
+            <p className="rounded-lg bg-warning-soft p-3 text-sm">
+              Add an account in this space first (Accounts page).
+            </p>
+          ) : (
+            <form onSubmit={submit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label={type === "adjustment" ? "Adjustment (₱, can be negative)" : "Amount (₱)"}
+                  htmlFor="tx-amount"
+                >
+                  <Input
+                    id="tx-amount"
+                    inputMode="decimal"
+                    autoFocus
+                    placeholder="0.00"
+                    value={f.amount}
+                    onChange={set("amount")}
+                    required
+                    className="num"
+                  />
+                </Field>
+                <Field label="Date" htmlFor="tx-date">
+                  <Input id="tx-date" type="date" value={f.date} onChange={set("date")} required />
+                </Field>
+              </div>
 
-            {(type === "income" || type === "expense") && (
-              <Field label="Category" htmlFor="tx-cat">
-                <Select
-                  id="tx-cat"
-                  value={f.category_id}
-                  onChange={(event) => {
+              {(type === "income" || type === "expense") && (
+                <Field label="Category" htmlFor="tx-cat">
+                  <Select
+                    id="tx-cat"
+                    value={f.category_id}
+                    onChange={(event) => {
+                      setF((current) => ({
+                        ...current,
+                        category_id: event.target.value,
+                        counterparty: "",
+                        note: autoNote && current.note === autoNote ? "" : current.note,
+                      }));
+                      setOverpayConfirmed(false);
+                      setAutoNote(null);
+                    }}
+                    required
+                  >
+                    <option value="">Choose…</option>
+                    {cats(type).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.data.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+
+              {isBorrowCategory && selectedCategory && (
+                <BorrowCounterpartyField
+                  type={selectedCategory.data.system === "borrow" ? "expense" : "income"}
+                  category={selectedCategory}
+                  transactions={snap.transactions.filter((tx) => tx.space_id === spaceId)}
+                  categories={categories}
+                  counterparty={f.counterparty}
+                  amount={amount}
+                  confirmed={overpayConfirmed}
+                  editTransactionId={edit?.id}
+                  onChange={(counterparty) => {
+                    const nextAutoNote = borrowAutoNote(selectedCategory?.data.system, counterparty);
                     setF((current) => ({
                       ...current,
-                      category_id: event.target.value,
-                      counterparty: "",
-                      note: autoNote && current.note === autoNote ? "" : current.note,
+                      counterparty,
+                      note: nextBorrowPersonNote(current.note, autoNote, nextAutoNote),
                     }));
-                    setOverpayConfirmed(false);
-                    setAutoNote(null);
+                    setAutoNote(nextAutoNote || null);
                   }}
-                  required
-                >
-                  <option value="">Choose…</option>
-                  {cats(type).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.data.name}
+                  onConfirm={setOverpayConfirmed}
+                />
+              )}
+
+              <Field
+                label={
+                  type === "transfer"
+                    ? "From account"
+                    : type === "income" || type === "loan_repayment"
+                      ? "Into account"
+                      : "Account"
+                }
+                htmlFor="tx-acc"
+              >
+                <Select id="tx-acc" value={f.account_id} onChange={set("account_id")} required>
+                  {activeAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.data.name}
                     </option>
                   ))}
                 </Select>
               </Field>
-            )}
 
-            {isBorrowCategory && selectedCategory && (
-              <BorrowCounterpartyField
-                type={selectedCategory.data.system === "borrow" ? "expense" : "income"}
-                category={selectedCategory}
-                transactions={snap.transactions.filter((tx) => tx.space_id === spaceId)}
-                categories={categories}
-                counterparty={f.counterparty}
-                amount={amount}
-                confirmed={overpayConfirmed}
-                editTransactionId={edit?.id}
-                onChange={(counterparty) => {
-                  const nextAutoNote = borrowAutoNote(selectedCategory?.data.system, counterparty);
-                  setF((current) => ({
-                    ...current,
-                    counterparty,
-                    note: nextBorrowPersonNote(current.note, autoNote, nextAutoNote),
-                  }));
-                  setAutoNote(nextAutoNote || null);
-                }}
-                onConfirm={setOverpayConfirmed}
-              />
-            )}
-
-            <Field
-              label={
-                type === "transfer"
-                  ? "From account"
-                  : type === "income" || type === "loan_repayment"
-                    ? "Into account"
-                    : "Account"
-              }
-              htmlFor="tx-acc"
-            >
-              <Select id="tx-acc" value={f.account_id} onChange={set("account_id")} required>
-                {activeAccounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.data.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-
-            {type === "transfer" && (
-              <>
-                <Field label="To account" htmlFor="tx-to">
-                  <Select
-                    id="tx-to"
-                    value={f.to_account_id}
-                    onChange={set("to_account_id")}
-                    required
-                  >
-                    <option value="">Choose…</option>
-                    {activeAccounts
-                      .filter((a) => a.id !== f.account_id)
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.data.name}
-                        </option>
-                      ))}
-                  </Select>
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field
-                    label="Transfer / withdrawal fee (₱)"
-                    htmlFor="tx-fee"
-                    hint="Optional. Deducted from the source and recorded once as an expense."
-                  >
-                    <Input
-                      id="tx-fee"
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={f.fee}
-                      onChange={set("fee")}
-                      className="num"
-                    />
-                  </Field>
-                  <Field label="Fee category" htmlFor="tx-feecat">
+              {type === "transfer" && (
+                <>
+                  <Field label="To account" htmlFor="tx-to">
                     <Select
-                      id="tx-feecat"
-                      value={f.fee_category_id}
-                      onChange={set("fee_category_id")}
+                      id="tx-to"
+                      value={f.to_account_id}
+                      onChange={set("to_account_id")}
+                      required
                     >
-                      {feeCats.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.data.name}
-                        </option>
-                      ))}
+                      <option value="">Choose…</option>
+                      {activeAccounts
+                        .filter((a) => a.id !== f.account_id)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.data.name}
+                          </option>
+                        ))}
                     </Select>
                   </Field>
-                </div>
-                {preview && (
-                  <div className="rounded-lg bg-muted p-3 text-xs text-muted-foreground num">
-                    Source −{formatPHP(preview.source)} · Destination +{formatPHP(preview.dest)}
-                    {preview.fee > 0 && <> · Expense +{formatPHP(preview.fee)}</>}
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field
+                      label="Transfer / withdrawal fee (₱)"
+                      htmlFor="tx-fee"
+                      hint="Optional. Deducted from the source and recorded once as an expense."
+                    >
+                      <Input
+                        id="tx-fee"
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={f.fee}
+                        onChange={set("fee")}
+                        className="num"
+                      />
+                    </Field>
+                    <Field label="Fee category" htmlFor="tx-feecat">
+                      <Select
+                        id="tx-feecat"
+                        value={f.fee_category_id}
+                        onChange={set("fee_category_id")}
+                      >
+                        {feeCats.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.data.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
                   </div>
-                )}
-              </>
-            )}
-
-            {type === "lend" && (
-              <Field label="Due date (optional)" htmlFor="tx-due">
-                <Input id="tx-due" type="date" value={f.due_date} onChange={set("due_date")} />
-              </Field>
-            )}
-            {type === "loan_repayment" && (
-              <Field
-                label="Loan being repaid"
-                htmlFor="tx-loan"
-                hint={
-                  f.loan_id
-                    ? `Still owed: ${formatPHP(outstanding)}. Not counted as income.`
-                    : undefined
-                }
-              >
-                <Select id="tx-loan" value={f.loan_id} onChange={set("loan_id")} required>
-                  <option value="">Choose…</option>
-                  {openLoans.map((l) => {
-                    const b = snap.borrowers.find((x) => x.id === l.data.borrower_id);
-                    return (
-                      <option key={l.id} value={l.id}>
-                        {b?.data.name} —{" "}
-                        {formatPHP(loanOutstanding(l.id, snap.transactions, edit?.id))} owed
-                      </option>
-                    );
-                  })}
-                </Select>
-              </Field>
-            )}
-
-            <Field label="Note (optional)" htmlFor="tx-note">
-              <Textarea
-                id="tx-note"
-                rows={2}
-                value={f.note}
-                onChange={(event) => {
-                  setAutoNote(null);
-                  set("note")(event);
-                }}
-              />
-            </Field>
-
-            {error && (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between gap-2 pt-1">
-              {edit ? (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button type="button" variant="ghost" className="text-destructive">
-                      Delete
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete this transaction?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {isLendEdit
-                          ? `This deletes the whole loan${loanRepayCount ? ` and its ${loanRepayCount} repayment(s)` : ""}. Account balances will be recalculated.`
-                          : "All linked balance movements are removed together and balances are recalculated."}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={remove}>Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              ) : (
-                <span />
+                  {preview && (
+                    <div className="rounded-lg bg-muted p-3 text-xs text-muted-foreground num">
+                      Source −{formatPHP(preview.source)} · Destination +{formatPHP(preview.dest)}
+                      {preview.fee > 0 && <> · Expense +{formatPHP(preview.fee)}</>}
+                    </div>
+                  )}
+                </>
               )}
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={closeTx}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={busy}>
-                  {busy ? "Saving…" : "Save"}
-                </Button>
+
+              {type === "lend" && (
+                <Field label="Due date (optional)" htmlFor="tx-due">
+                  <Input id="tx-due" type="date" value={f.due_date} onChange={set("due_date")} />
+                </Field>
+              )}
+              {type === "loan_repayment" && (
+                <Field
+                  label="Loan being repaid"
+                  htmlFor="tx-loan"
+                  hint={
+                    f.loan_id
+                      ? `Still owed: ${formatPHP(outstanding)}. Not counted as income.`
+                      : undefined
+                  }
+                >
+                  <Select id="tx-loan" value={f.loan_id} onChange={set("loan_id")} required>
+                    <option value="">Choose…</option>
+                    {openLoans.map((l) => {
+                      const b = snap.borrowers.find((x) => x.id === l.data.borrower_id);
+                      return (
+                        <option key={l.id} value={l.id}>
+                          {b?.data.name} —{" "}
+                          {formatPHP(loanOutstanding(l.id, snap.transactions, edit?.id))} owed
+                        </option>
+                      );
+                    })}
+                  </Select>
+                </Field>
+              )}
+
+              <Field label="Note (optional)" htmlFor="tx-note">
+                <Textarea
+                  id="tx-note"
+                  rows={2}
+                  value={f.note}
+                  onChange={(event) => {
+                    setAutoNote(null);
+                    set("note")(event);
+                  }}
+                />
+              </Field>
+
+              {error && (
+                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                {edit ? (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button type="button" variant="ghost" className="text-destructive">
+                        Delete
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this transaction?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {isLendEdit
+                            ? `This deletes the whole loan${loanRepayCount ? ` and its ${loanRepayCount} repayment(s)` : ""}. Account balances will be recalculated.`
+                            : "All linked balance movements are removed together and balances are recalculated."}
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={remove}>Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                ) : (
+                  <span />
+                )}
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" onClick={closeTx}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={busy}>
+                    {busy ? "Saving…" : "Save"}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </form>
+            </form>
           )}
         </div>
       </DialogContent>
