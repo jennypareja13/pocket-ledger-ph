@@ -8,13 +8,15 @@ describe("matchesHelpSearch", () => {
   });
 
   it("matches terms across the whole topic description", () => {
-    expect(matchesHelpSearch("opening balance", "Accounts, cash, opening balance and transfers")).toBe(
-      true,
-    );
+    expect(
+      matchesHelpSearch("opening balance", "Accounts, cash, opening balance and transfers"),
+    ).toBe(true);
   });
 
   it("ignores extra whitespace and treats an empty query as a match", () => {
-    expect(matchesHelpSearch("  account   balance ", "Account balances and movements")).toBe(true);
+    expect(
+      matchesHelpSearch("  account   balance ", "Account balances and movements"),
+    ).toBe(true);
     expect(matchesHelpSearch("   ", "Any Help topic")).toBe(true);
   });
 
