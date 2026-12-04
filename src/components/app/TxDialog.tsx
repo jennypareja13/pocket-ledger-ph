@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -57,6 +57,21 @@ export function availableTxTabs({ edit }: TxTabOptions): TxType[] {
     : ["expense", "income", "transfer"];
 }
 
+export function nextTxTab(
+  current: TxType,
+  key: string,
+  available: TxType[],
+): TxType | null {
+  if (available.length === 0) return null;
+  if (key === "Home") return available[0];
+  if (key === "End") return available[available.length - 1];
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
+
+  const currentIndex = Math.max(0, available.indexOf(current));
+  const direction = key === "ArrowRight" ? 1 : -1;
+  return available[(currentIndex + direction + available.length) % available.length];
+}
+
 export function TxDialog() {
   const { txDialog, closeTx, store, snap } = useApp();
   const { space, spaceId, accounts, categories, loans } = useSpace();
@@ -80,6 +95,7 @@ export function TxDialog() {
   const [busy, setBusy] = useState(false);
   const [overpayConfirmed, setOverpayConfirmed] = useState(false);
   const [autoNote, setAutoNote] = useState<string | null>(null);
+  const tabRefs = useRef<Partial<Record<TxType, HTMLButtonElement | null>>>({});
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     if (k === "amount") setOverpayConfirmed(false);
     setF((s) => ({ ...s, [k]: e.target.value }));
@@ -288,6 +304,28 @@ export function TxDialog() {
     : 0;
   const title = edit ? "Edit transaction" : "New transaction";
 
+  function selectType(nextType: TxType) {
+    setType(nextType);
+    setOverpayConfirmed(false);
+    setF((current) => ({
+      ...current,
+      category_id: "",
+      counterparty: "",
+      note: clearBorrowAutoNote(current.note, autoNote),
+      fee: "",
+      fee_category_id: feeCat?.id ?? "",
+    }));
+    setAutoNote(null);
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const nextType = nextTxTab(type, event.key, tabs);
+    if (!nextType) return;
+    event.preventDefault();
+    selectType(nextType);
+    tabRefs.current[nextType]?.focus();
+  }
+
   return (
     <Dialog open={txDialog.open} onOpenChange={(o) => !o && closeTx()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
@@ -308,22 +346,15 @@ export function TxDialog() {
               return (
                 <button
                   key={t.value}
+                  ref={(node) => {
+                    tabRefs.current[t.value] = node;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={type === t.value}
-                  onClick={() => {
-                    setType(t.value);
-                    setOverpayConfirmed(false);
-                    setF((current) => ({
-                      ...current,
-                      category_id: "",
-                      counterparty: "",
-                      note: clearBorrowAutoNote(current.note, autoNote),
-                      fee: "",
-                      fee_category_id: feeCat?.id ?? "",
-                    }));
-                    setAutoNote(null);
-                  }}
+                  tabIndex={type === t.value ? 0 : -1}
+                  onClick={() => selectType(t.value)}
+                  onKeyDown={handleTabKeyDown}
                   className={cn(
                     "min-h-11 rounded-md px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                     type === t.value
