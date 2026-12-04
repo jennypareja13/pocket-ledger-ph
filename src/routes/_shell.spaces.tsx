@@ -196,23 +196,29 @@ function Spaces() {
         ))}
       </Panel>
       <Panel title="Categories in this space">
-        <form onSubmit={addCat} className="mb-3 flex gap-2">
+        <form
+          onSubmit={addCat}
+          className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-center"
+        >
           <Input
             aria-label="Category name"
             placeholder="New category"
             value={cName}
             onChange={(e) => setCName(e.target.value)}
+            className="min-w-0"
           />
           <Select
             aria-label="Category type"
             value={cType}
             onChange={(e) => setCType(e.target.value as CategoryType)}
-            className="w-32"
+            className="w-full sm:w-32"
           >
             <option value="expense">Expense</option>
             <option value="income">Income</option>
           </Select>
-          <Button type="submit">Add</Button>
+          <Button type="submit" className="w-full sm:w-auto">
+            Add
+          </Button>
         </form>
         {categories.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-2 py-1 text-sm">
