@@ -1,6 +1,17 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, CalendarClock, LayoutDashboard, Menu, PiggyBank, Plus } from "lucide-react";
+import {
+  BarChart3,
+  CalendarClock,
+  CircleHelp,
+  LayoutDashboard,
+  Layers,
+  Menu,
+  PiggyBank,
+  Plus,
+  Settings2,
+  Wallet,
+} from "lucide-react";
 import { AppProvider, useApp, useSpace } from "@/components/app/AppProvider";
 import { TxDialog } from "@/components/app/TxDialog";
 import { SyncBadge } from "@/components/app/SyncBadge";
@@ -40,10 +51,10 @@ export const Route = createFileRoute("/_shell")({
 });
 
 const MORE_NAV = [
-  { to: "/accounts", label: "Accounts" },
-  { to: "/spaces", label: "Spaces & categories" },
-  { to: "/settings", label: "Settings" },
-  { to: "/help", label: "Help" },
+  { to: "/accounts", label: "Accounts", icon: Wallet },
+  { to: "/spaces", label: "Spaces & categories", icon: Layers },
+  { to: "/settings", label: "Settings", icon: Settings2 },
+  { to: "/help", label: "Help", icon: CircleHelp },
 ];
 
 const NAV_ICONS = {
@@ -297,7 +308,7 @@ function NavLinks({
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
               )}
             >
-              <Icon className="size-4" /> More
+              <Icon aria-hidden="true" className="size-4" /> More
             </button>
           );
         }
@@ -306,6 +317,7 @@ function NavLinks({
           <Link
             key={item.to}
             to={item.to}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               active
@@ -313,7 +325,7 @@ function NavLinks({
                 : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
             )}
           >
-            <Icon className="size-4" /> {item.label}
+            <Icon aria-hidden="true" className="size-4" /> {item.label}
           </Link>
         );
       })}
@@ -325,18 +337,20 @@ function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
   const loc = useLocation();
   return (
     <nav className="space-y-0.5" aria-label="More pages">
-      {MORE_NAV.map(({ to, label }) => (
+      {MORE_NAV.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
           onClick={onNavigate}
+          aria-current={loc.pathname.startsWith(to) ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+            "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
             loc.pathname.startsWith(to)
               ? "bg-[image:var(--gradient-active)] text-sidebar-accent-foreground shadow-sm ring-1 ring-inset ring-sidebar-border"
               : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
           )}
         >
+          <Icon aria-hidden="true" className="size-4 shrink-0" />
           {label}
         </Link>
       ))}
@@ -434,7 +448,7 @@ function Layout() {
                 )}
               >
                 <span className="grid size-8 place-items-center rounded-xl">
-                  <Menu className="size-5" />
+                  <Menu aria-hidden="true" className="size-5" />
                 </span>
                 More
               </button>
@@ -446,6 +460,7 @@ function Layout() {
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "text-primary" : "text-muted-foreground",
@@ -457,7 +472,7 @@ function Layout() {
                   active && "bg-[image:var(--gradient-active)] shadow-sm",
                 )}
               >
-                <Icon className="size-5" />
+                <Icon aria-hidden="true" className="size-5" />
               </span>
               {item.label}
             </Link>
