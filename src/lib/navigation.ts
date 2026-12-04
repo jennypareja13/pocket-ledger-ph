@@ -29,5 +29,6 @@ export function getNavItems({
 }
 
 export function isActiveNavItem(to: string, pathname: string): boolean {
-  return to === "/" ? pathname === "/" : pathname === to;
+  if (to === "/") return pathname === "/";
+  return pathname === to || pathname.startsWith(`${to}/`);
 }
