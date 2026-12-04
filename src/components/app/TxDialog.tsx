@@ -437,7 +437,10 @@ export function TxDialog() {
                   confirmed={overpayConfirmed}
                   editTransactionId={edit?.id}
                   onChange={(counterparty) => {
-                    const nextAutoNote = borrowAutoNote(selectedCategory?.data.system, counterparty);
+                    const nextAutoNote = borrowAutoNote(
+                      selectedCategory?.data.system,
+                      counterparty,
+                    );
                     setF((current) => ({
                       ...current,
                       counterparty,
@@ -568,7 +571,10 @@ export function TxDialog() {
               </Field>
 
               {error && (
-                <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+                >
                   {error}
                 </p>
               )}
