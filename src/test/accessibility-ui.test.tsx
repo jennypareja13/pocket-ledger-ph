@@ -15,9 +15,9 @@ describe("accessible shared indicators", () => {
   it("exposes loading feedback as an atomic polite status", () => {
     render(<Spinner label="Loading transactions" />);
 
-    expect(screen.getByRole("status", { name: "Loading transactions" })).toHaveAttribute(
-      "aria-live",
-      "polite",
-    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading transactions");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
   });
 });
