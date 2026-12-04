@@ -17,9 +17,9 @@ import { Field, PageHeader, Panel, Select } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { APP_NAME } from "@/lib/config";
-import { createSpace, deleteEmptyManagedSpace } from "@/lib/actions";
+import { createSpace, deleteEmptySpace } from "@/lib/actions";
 import { formatPHP } from "@/lib/money";
-import { mainSpaces, spaceCash, spacesPageSpaces } from "@/lib/selectors";
+import { mainPersonalSpaceId, mainSpaces, spaceCash, spacesPageSpaces } from "@/lib/selectors";
 import type { CategoryData, CategoryType, SpaceData, SpaceType } from "@/lib/types";
 
 export const Route = createFileRoute("/_shell/spaces")({
@@ -57,6 +57,7 @@ function Spaces() {
     setCName("");
   }
   const activeCount = snap.spaces.filter((s) => !s.data.archived).length;
+  const protectedMainSpaceId = mainPersonalSpaceId(snap.spaces);
   const canDeleteSpace = (id: string) =>
     !snap.accounts.some((item) => item.space_id === id) &&
     !snap.transactions.some((item) => item.space_id === id) &&
@@ -67,10 +68,10 @@ function Spaces() {
   async function removeSpace(id: string, parentId?: string) {
     if (!store) return;
     try {
-      await deleteEmptyManagedSpace(store, id);
+      await deleteEmptySpace(store, id);
       const fallback = parentId ?? mainSpaces(snap.spaces).find((item) => item.id !== id)?.id;
       if (spaceId === id && fallback) setSpaceId(fallback);
-      toast.success("Empty managed space deleted.");
+      toast.success("Empty space deleted.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not delete this space.");
     }
@@ -161,31 +162,35 @@ function Spaces() {
               >
                 {s.data.archived ? "Unarchive" : "Archive"}
               </Button>
-              {s.data.type === "managed" && canDeleteSpace(s.id) && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button size="sm" variant="ghost" className="text-destructive">
-                      Delete
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete this empty managed space?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This permanently removes the space and its default/custom categories. It
-                        cannot be undone. Spaces with accounts, transactions, budgets, loans,
-                        borrowers, or child spaces must be archived instead.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => removeSpace(s.id, s.data.parent_space_id)}>
-                        Delete space
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
+              {canDeleteSpace(s.id) &&
+                (s.data.type === "managed" ||
+                  (s.data.archived && s.id !== protectedMainSpaceId)) && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="ghost" className="text-destructive">
+                        Delete
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this empty space?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This permanently removes the space and its categories. It cannot be
+                          undone. Spaces with accounts, transactions, budgets, loans, borrowers, or
+                          child spaces cannot be deleted. The Main Space is protected.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => removeSpace(s.id, s.data.parent_space_id)}
+                        >
+                          Delete space
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
             </div>
           </div>
         ))}

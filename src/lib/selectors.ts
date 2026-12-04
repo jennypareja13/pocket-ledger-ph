@@ -121,6 +121,13 @@ export function budgetRows(
     });
 }
 
+/** The first-created Personal space is the protected Main Space. */
+export function mainPersonalSpaceId(spaces: Space[]): string | undefined {
+  return spaces
+    .filter((space) => space.data.type === "personal")
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))[0]?.id;
+}
+
 export function mainSpaces(spaces: Space[]) {
   return live(spaces).filter((s) => s.data.type === "personal" && !s.data.archived);
 }

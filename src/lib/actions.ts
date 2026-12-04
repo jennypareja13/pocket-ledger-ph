@@ -1,5 +1,5 @@
 import { buildEntries, validateTx } from "./ledger";
-import { loanOutstanding, mainSpaces } from "./selectors";
+import { loanOutstanding, mainPersonalSpaceId, mainSpaces } from "./selectors";
 import type { Change, LedgerStore, Snapshot } from "./store";
 import type {
   AccountData,
@@ -62,15 +62,19 @@ export async function createSpace(
 }
 
 /**
- * Permanently remove only an unused managed space. Financial or user-entered
- * records must be preserved; spaces with activity should be archived instead.
- * Default categories are the only related records removed with the space.
+ * Permanently remove an unused space. The first-created Personal space is
+ * the Main Space and is never deletable. Other Personal spaces must be
+ * archived first. Financial or user-entered records must be preserved.
+ * Categories belonging only to the deleted space are removed with it.
  */
-export async function deleteEmptyManagedSpace(store: LedgerStore, spaceId: string) {
+export async function deleteEmptySpace(store: LedgerStore, spaceId: string) {
   const snap = store.getSnapshot();
   const space = snap.spaces.find((item) => item.id === spaceId);
-  if (!space || space.data.type !== "managed")
-    throw new Error("Only a managed space can be deleted.");
+  if (!space) throw new Error("Space not found.");
+  if (space.data.type === "personal" && mainPersonalSpaceId(snap.spaces) === spaceId)
+    throw new Error("The Main Space cannot be deleted.");
+  if (space.data.type === "personal" && !space.data.archived)
+    throw new Error("Archive this Personal space before deleting it.");
   const hasRecords =
     snap.accounts.some((item) => item.space_id === spaceId) ||
     snap.transactions.some((item) => item.space_id === spaceId) ||
@@ -78,7 +82,9 @@ export async function deleteEmptyManagedSpace(store: LedgerStore, spaceId: strin
     snap.borrowers.some((item) => item.space_id === spaceId) ||
     snap.loans.some((item) => item.space_id === spaceId);
   if (hasRecords)
-    throw new Error("This space contains financial records. Archive it to preserve its history.");
+    throw new Error(
+      "This space contains financial records. Keep it archived to preserve its history.",
+    );
   const hasChildren = snap.spaces.some(
     (item) => item.id !== spaceId && item.data.parent_space_id === spaceId,
   );
