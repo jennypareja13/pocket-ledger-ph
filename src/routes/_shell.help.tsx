@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useApp, useSpace } from "@/components/app/AppProvider";
@@ -28,6 +28,21 @@ export const Route = createFileRoute("/_shell/help")({
   }),
   component: Help,
 });
+
+function HelpPanel({
+  query,
+  searchText,
+  title,
+  children,
+}: {
+  query: string;
+  searchText: string;
+  title: string;
+  children: ReactNode;
+}) {
+  if (!matchesHelpSearch(query, searchText)) return null;
+  return <Panel title={title}>{children}</Panel>;
+}
 
 function Help() {
   const [search, setSearch] = useState("");
@@ -92,38 +107,44 @@ function Help() {
         )}
       </div>
 
-      {(!search || matchesHelpSearch(search, searchableSections[0] ?? "")) && <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-        <p className="text-sm font-semibold text-foreground">Start here</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Choose the right space, add your accounts, then record income, expenses and transfers.
-          Your account balances are calculated from the movements you record.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          <Link className="font-medium text-primary underline underline-offset-4" to="/spaces">
-            Spaces & categories
-          </Link>
-          <Link className="font-medium text-primary underline underline-offset-4" to="/accounts">
-            Accounts
-          </Link>
-          <Link
-            className="font-medium text-primary underline underline-offset-4"
-            to="/transactions"
-          >
-            Transactions
-          </Link>
+      {(!search || matchesHelpSearch(search, searchableSections[0] ?? "")) && (
+        <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <p className="text-sm font-semibold text-foreground">Start here</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Choose the right space, add your accounts, then record income, expenses and transfers.
+            Your account balances are calculated from the movements you record.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <Link className="font-medium text-primary underline underline-offset-4" to="/spaces">
+              Spaces & categories
+            </Link>
+            <Link className="font-medium text-primary underline underline-offset-4" to="/accounts">
+              Accounts
+            </Link>
+            <Link
+              className="font-medium text-primary underline underline-offset-4"
+              to="/transactions"
+            >
+              Transactions
+            </Link>
+          </div>
         </div>
-      </div>}
+      )}
 
       {search && visibleSectionCount === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 px-6 py-10 text-center" role="status">
+        <div
+          className="rounded-2xl border border-dashed border-border/80 bg-card/60 px-6 py-10 text-center"
+          role="status"
+        >
           <p className="font-medium text-foreground">No Help topics found</p>
-          <p className="mt-1 text-sm text-muted-foreground">Try a different word or clear your search.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Try a different word or clear your search.
+          </p>
         </div>
       ) : null}
 
       <div className="space-y-4">
-        {matchesHelpSearch(search, searchableSections[0]) && (
-        <Panel title="Spaces">
+        <HelpPanel query={search} searchText={searchableSections[0]} title="Spaces">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               A space keeps a set of accounts, transactions and budgets separate from other spaces.
@@ -145,11 +166,9 @@ function Help() {
               Manage spaces and categories
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[1]) && (
-        <Panel title="Accounts and balances">
+        <HelpPanel query={search} searchText={searchableSections[1]} title="Accounts and balances">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Add an account for each place you keep money, such as cash, a bank account, an
@@ -169,11 +188,9 @@ function Help() {
               Open Accounts
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[2]) && (
-        <Panel title="Transactions">
+        <HelpPanel query={search} searchText={searchableSections[2]} title="Transactions">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Use Add transaction to record an Expense, Income or Transfer. Choose the date, amount,
@@ -200,11 +217,9 @@ function Help() {
               View transactions
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[3]) && (
-        <Panel title="Budgets">
+        <HelpPanel query={search} searchText={searchableSections[3]} title="Budgets">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               A budget sets a monthly spending limit for an expense category. Create one for
@@ -223,11 +238,9 @@ function Help() {
               Open Budgets
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[4]) && (
-        <Panel title="Analysis">
+        <HelpPanel query={search} searchText={searchableSections[4]} title="Analysis">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Analysis summarizes reportable income and expenses for the selected period. It
@@ -242,11 +255,9 @@ function Help() {
               Open Analysis
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[5]) && (
-        <Panel title="Buy now, pay later (BNPL)">
+        <HelpPanel query={search} searchText={searchableSections[5]} title="Buy now, pay later (BNPL)">
           <div className="space-y-3 text-sm text-muted-foreground">
             {!isPersonalSpace ? (
               <p>
@@ -285,11 +296,9 @@ function Help() {
               </>
             )}
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[6]) && (
-        <Panel title="Borrow tracking">
+        <HelpPanel query={search} searchText={searchableSections[6]} title="Borrow tracking">
           <div className="space-y-3 text-sm text-muted-foreground">
             {!isPersonalSpace ? (
               <p>
@@ -333,11 +342,9 @@ function Help() {
               </>
             )}
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[7]) && (
-        <Panel title="Exporting and backing up">
+        <HelpPanel query={search} searchText={searchableSections[7]} title="Exporting and backing up">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Settings lets you export the selected space's transactions to CSV for a date range or
@@ -353,11 +360,9 @@ function Help() {
               Open Settings & sync
             </Link>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[8]) && (
-        <Panel title="Finding pages in the navigation">
+        <HelpPanel query={search} searchText={searchableSections[8]} title="Finding pages in the navigation">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Navigation icons are visual shortcuts shown beside page names. The text label is the
@@ -371,11 +376,9 @@ function Help() {
               than relying on the picture alone.
             </p>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[9]) && (
-        <Panel title="Keyboard and assistive technology">
+        <HelpPanel query={search} searchText={searchableSections[9]} title="Keyboard and assistive technology">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Use Left and Right Arrow to move between the three transaction types. Home selects
@@ -386,11 +389,9 @@ function Help() {
               messages are announced while content is being prepared.
             </p>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
 
-        {matchesHelpSearch(search, searchableSections[10]) && (
-        <Panel title="Quick troubleshooting">
+        <HelpPanel query={search} searchText={searchableSections[10]} title="Quick troubleshooting">
           <div className="space-y-3 text-sm text-muted-foreground">
             <div>
               <p className="font-medium text-foreground">I cannot see BNPL in the menu.</p>
@@ -428,8 +429,7 @@ function Help() {
               </p>
             </div>
           </div>
-        </Panel>
-        )}
+        </HelpPanel>
       </div>
     </>
   );
