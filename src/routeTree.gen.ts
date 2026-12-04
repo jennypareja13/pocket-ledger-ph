@@ -110,7 +110,6 @@ export interface FileRoutesByFullPath {
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
   '/help': typeof ShellHelpRoute
-  '/help': typeof ShellHelpRoute
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
@@ -125,6 +124,7 @@ export interface FileRoutesByTo {
   '/analysis': typeof ShellAnalysisRoute
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
+  '/help': typeof ShellHelpRoute
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
@@ -162,7 +162,6 @@ export interface FileRouteTypes {
     | '/bnpl'
     | '/budgets'
     | '/help'
-    | '/help'
     | '/loans'
     | '/reports'
     | '/settings'
@@ -177,6 +176,7 @@ export interface FileRouteTypes {
     | '/analysis'
     | '/bnpl'
     | '/budgets'
+    | '/help'
     | '/loans'
     | '/reports'
     | '/settings'
