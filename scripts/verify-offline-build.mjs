@@ -1,35 +1,10 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import vm from "node:vm";
 
 const outputRoot = resolve(".output");
-const workerPath = resolve("public/sw.js");
-const workerSource = readFileSync(workerPath, "utf8");
-
-function findAssetDirectory(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const candidate = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === "assets") return candidate;
-      const nested = findAssetDirectory(candidate);
-      if (nested) return nested;
-    }
-  }
-  return null;
-}
-
-function findRootHtml(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const candidate = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      const nested = findRootHtml(candidate);
-      if (nested) return nested;
-    } else if (entry.isFile() && entry.name === "index.html") {
-      return candidate;
-    }
-  }
-  return null;
-}
+const workerSource = readFileSync(resolve("public/sw.js"), "utf8");
+const origin = "https://pocketvault.invalid";
 
 function walkFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -38,16 +13,65 @@ function walkFiles(directory) {
   });
 }
 
-const assetDirectory = findAssetDirectory(outputRoot);
-const htmlPath = findRootHtml(outputRoot);
-if (!assetDirectory || !htmlPath) {
-  throw new Error("Could not locate the production client assets directory and root index.html under .output.");
+const outputFiles = walkFiles(outputRoot);
+const manifestPath = outputFiles.find((path) =>
+  /[\\/]server[\\/]_tanstack-start-manifest_v-[^\\/]+\\.mjs$/.test(path),
+);
+const routerPaths = outputFiles.filter((path) =>
+  /[\\/]server[\\/]_ssr[\\/]router-[^\\/]+\\.mjs$/.test(path),
+);
+const assetDirectories = outputFiles
+  .filter((path) => path.split(/[\\/]/).includes("assets"))
+  .map((path) => path.slice(0, path.lastIndexOf(sep + "assets")))
+  .filter((path, index, all) => all.indexOf(path) === index)
+  .map((parent) => join(parent, "assets"));
+
+if (!manifestPath) throw new Error("TanStack Start server manifest was not found under .output/server.");
+if (routerPaths.length === 0) throw new Error("No .output/server/_ssr/router-*.mjs chunk was found.");
+
+const assetDirectory = assetDirectories
+  .map((directory) => ({ directory, files: walkFiles(directory) }))
+  .filter(({ files }) => files.some((path) => /[\\/]index-[^\\/]+\\.js$/.test(path)))
+  .sort((a, b) => b.files.length - a.files.length)[0];
+
+if (!assetDirectory) {
+  throw new Error("Could not locate the client assets directory containing the root index-*.js entry.");
 }
 
-const origin = "https://pocketvault.invalid";
-const assetFiles = walkFiles(assetDirectory);
-const diskPaths = new Set(assetFiles.map((path) => "/" + relative(resolve(assetDirectory, ".."), path).split(sep).join("/")));
-const html = readFileSync(htmlPath, "utf8");
+const manifestSource = readFileSync(manifestPath, "utf8");
+const scriptsEntry = manifestSource.match(/\\bscripts\\s*:\\s*\\[([\\s\\S]*?)\\]/);
+if (!scriptsEntry) throw new Error("The TanStack Start manifest has no scripts entry.");
+const scriptReferences = [...scriptsEntry[1].matchAll(/["']([^"']+\\.m?js(?:[?#][^"']*)?)["']/g)]
+  .map((match) => match[1])
+  .filter((value) => /(?:^|\\/)index-[^/]+\\.js(?:[?#]|$)/.test(value));
+
+if (scriptReferences.length === 0) {
+  throw new Error("The TanStack Start manifest scripts entry did not identify the root index-*.js script.");
+}
+
+const stylesheetReferences = new Set();
+for (const routerPath of routerPaths) {
+  const routerSource = readFileSync(routerPath, "utf8");
+  for (const match of routerSource.matchAll(/["']([^"']+\\.css(?:[?#][^"']*)?)["']/g)) {
+    const value = match[1];
+    if (value.startsWith("/assets/") || value.startsWith("assets/")) {
+      stylesheetReferences.add(value);
+    }
+  }
+}
+
+if (stylesheetReferences.size === 0) {
+  throw new Error("The SSR router chunks did not expose a root /assets/ stylesheet reference.");
+}
+
+const assetRoot = resolve(assetDirectory.directory, "..");
+const diskPaths = new Set(
+  assetDirectory.files.map((path) => "/" + relative(assetRoot, path).split(sep).join("/")),
+);
+const rootReferences = [...scriptReferences, ...stylesheetReferences];
+const syntheticRootHtml = rootReferences
+  .map((value) => (value.endsWith(".css") ? '<link rel="stylesheet" href="' + value + '">' : '<script type="module" src="' + value + '"></script>'))
+  .join("\\n");
 
 const sandbox = {
   self: { location: { origin }, addEventListener() {} },
@@ -65,12 +89,14 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-vm.runInContext(workerSource + "\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };", sandbox, {
-  filename: "public/sw.js",
-});
+vm.runInContext(
+  workerSource + "\\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };",
+  sandbox,
+  { filename: "public/sw.js" },
+);
 
 const { discoverShellAssets, discoverDependencies } = sandbox.__offlineDiscovery;
-const rootAssets = discoverShellAssets(html, origin + "/");
+const rootAssets = discoverShellAssets(syntheticRootHtml, origin + "/");
 const queue = [...rootAssets];
 const visited = new Set();
 const errors = [];
@@ -85,7 +111,7 @@ while (queue.length > 0) {
     missingReferences.push(pathname);
     continue;
   }
-  const filePath = join(resolve(assetDirectory, ".."), pathname.slice(1));
+  const filePath = join(assetRoot, pathname.slice(1));
   try {
     const dependencies = await discoverDependencies(href, readFileSync(filePath, "utf8"));
     for (const dependency of dependencies) {
@@ -97,12 +123,13 @@ while (queue.length > 0) {
 }
 
 const unreached = [...diskPaths].filter((path) => !visited.has(origin + path)).sort();
-process.stdout.write("Production assets on disk: " + diskPaths.size + "\n");
-process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\n");
-process.stdout.write("Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\n");
-process.stdout.write("Discovery errors: " + (errors.length ? errors.join("\n") : "none") + "\n");
-process.stdout.write("Discovered references missing on disk: " + (missingReferences.length ? missingReferences.join(", ") : "none") + "\n");
+process.stdout.write("Production assets on disk: " + diskPaths.size + "\\n");
+process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\\n");
+process.stdout.write("Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\\n");
+process.stdout.write("Discovery errors: " + (errors.length ? errors.join("\\n") : "none") + "\\n");
+process.stdout.write("Discovered references missing on disk: " + (missingReferences.length ? missingReferences.join(", ") : "none") + "\\n");
 
+if (visited.size > 120) errors.push("Discovered asset set exceeds MAX_ASSET_ENTRIES (120).");
 if (unreached.length || errors.length || missingReferences.length) {
   throw new Error("Offline asset discovery does not cover the complete production asset directory.");
 }
