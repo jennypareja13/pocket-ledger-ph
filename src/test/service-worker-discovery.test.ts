@@ -76,8 +76,7 @@ describe("public/sw.js asset discovery", () => {
   it("does not create a bogus asset reference from a regex-literal excerpt", async () => {
     const worker = loadDiscovery();
     const regexLiteralExcerpt =
-      'var g=/^(?:\\s|[\\"[{\\d-]|fa)/,v="x";\\n' + 'const logo = "/logo.svg";';
-const logo = "/logo.svg";`;
+      'var g=/^(?:\\s|[\\"[{\\d-]|fa)/,v="x";\n' + 'const logo = "/logo.svg";';
     const dependencies = await worker.__discoveryTest.discoverDependencies(
       ORIGIN + "/assets/index.js",
       regexLiteralExcerpt,
