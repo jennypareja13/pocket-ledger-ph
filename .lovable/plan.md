@@ -1,125 +1,46 @@
-# PocketVault — implementation status and security plan
+# Learn & Share — Stage 1 plan
 
-Last reconciled: 2026-12-01  
-Verified main baseline for this update: `bf7c29bcd26602d29d536022ce865161e4edf7d5`
+Checked against commit `01a0e73`. Nothing is built until you approve.
 
-This plan reports merged repository code separately from database application, owner-only configuration, and deployment. The owner's Master Brief remains the authority for product decisions.
+## What you will see
+- **Computer screen side menu:** Home, Budgets, (BNPL), Analysis, **Learn & Share**, More.
+- **Phone bottom bar:** Home, Budgets, (BNPL), Analysis, **Learn**. More moves to a small "More" button in the top bar, next to the sync badge. It opens the same More panel as before.
+- **Learn & Share page** with two tabs, each with its own page address (route):
+  - **Learning Center** (`/learn`): about 6 official PocketVault lessons, such as "Why money is tracked to the centavo", "Transfers and fees", "Lending and repayments", "Budgets that work", "Using spaces for money you hold for others" and "BNPL: paying in instalments without double counting". Each lesson opens its own page (`/learn/<lesson>`) with short sections and tips.
+  - **Community** (`/learn/community`): a clear "Coming soon" message that explains the future idea of sharing experiences. It has no posting, comments, reactions, profiles or sign-up.
+- **Help page:** a new "Learn & Share" section that explains both tabs and the Coming soon state. The existing help search will find it.
 
-## 1. Verified Git state
+## Route design
+```text
+_shell.learn.tsx             -> layout: page title + tab strip (Learning Center | Community) + <Outlet/>
+_shell.learn.index.tsx       -> /learn            lesson list
+_shell.learn.$lessonId.tsx   -> /learn/$lessonId  one lesson (unknown id -> friendly "Lesson not found")
+_shell.learn.community.tsx   -> /learn/community  Coming soon
+```
+The tabs are real links, so the Community page never loads lesson code and lesson pages never load Community code. This keeps them separate for the later offline work. `community` is a fixed address, so it always wins over the `$lessonId` lesson address.
 
-- `main` baseline for this update: `bf7c29bcd26602d29d536022ce865161e4edf7d5`.
-- PRs #34 (7a, docs-only) and #35 (7b, dependency remediation) are merged.
-- PRs #29–#35 are merged, except PR #33 was closed unmerged. PR #33's local-data-wipe changes are not on `main`.
-- PR #27 adds a handwritten service worker and opt-in registration. Offline support remains **default OFF**.
-- PR #28 adds the privacy consent gate and password reset flow; PR #30 updates the notice to `2026-11-v2`.
-- PR #35 changed dependency resolution, removed unused direct Zod and unused `vite-plugin-pwa`, and changed Dependabot to the Bun ecosystem.
-- The CI status check name is **`Test, lint, type-check, and build`**.
+## Content structure (ready for offline later)
+- New file `src/lib/learn-content.ts`: plain typed data with no network calls or imports from data, sync or the database.
+  - `type Lesson = { id; title; summary; minutes; sections: { heading; body: string[] }[]; tips?: string[] }`
+  - `export const LESSONS: readonly Lesson[]`, `getLesson(id)`
+  - `export const LEARN_CONTENT_VERSION = 1` (for future offline cache use; no effect now)
+- Community does not use this file.
 
-## 2. Completed work on main
+## Files touched (smallest scope)
+1. `src/lib/navigation.ts`: add a `learn` item (desktop label "Learn & Share", phone label "Learn"). On phones, `learn` takes More's slot. Widen the types. Make `isActiveNavItem("/learn")` cover the sub-pages too (that rule already exists).
+2. `src/routes/_shell.tsx`: add a `GraduationCap` icon to `NAV_ICONS`. In the phone top bar, add a "More" icon button (`Menu`, aria-label "More", at least 44 px) beside `SyncBadge`, wired to the existing `moreOpen` panel and `aria-current` when a More page is active. Remove nothing else.
+3. New: `src/lib/learn-content.ts`, plus the 4 route files above (each with its own `head()` title and description).
+4. `src/routes/_shell.help.tsx`: add the Learn & Share help section.
+5. Tests: update `src/test/navigation.test.ts` (desktop order with and without BNPL; phone shows Learn and no More; active state for `/learn/community` and `/learn/<id>`). Add `src/test/learn-content.test.ts` (unique lesson ids, no id equals "community", every lesson has at least one section, `getLesson` returns undefined for an unknown id). Update `help-search.test.ts` only if it lists sections.
 
-- PR #24: BNPL purchase details appear in payment history.
-- PR #25: BNPL in-app reminder panels.
-- PR #26: database grants and public default-privilege hardening. Applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries: anon has no access to `ledger_records` or `feedback`, authenticated keeps SELECT/INSERT/UPDATE/DELETE on `ledger_records` and SELECT/INSERT on `feedback`, RLS and policies unchanged, `push_record` unchanged, and default privileges revoked for anon on future tables and sequences created by postgres in public. PR #26 did not change RLS policies, FORCE RLS, `push_record`, or function default privileges. Review `docs/security/pr-a-database-hardening.md`.
-- PR #27: offline service worker, bounded app-shell/assets cache, explicit opt-in, update prompt, and emergency disable path. Default remains OFF.
-- PR #28: consent gate, privacy notice v1, and password recovery route with an eight-character client-side minimum.
-- PR #29: weekly Dependabot updates, Bun pinned to 1.4.5, and a non-blocking dependency audit.
-- PR #30: privacy notice v2 with pinned SHA-256; chart CSS ID/key/color validation; targeted error redaction before logging and Lovable telemetry.
-- PR #31: documentation status correction.
-- PR #32: security response headers, enforced frame-ancestors compatible with Lovable preview, report-only CSP, and sanitized SSR error responses.
-- PR #34 (PR 7a): documentation-only dependency/security status reconciliation.
-- PR #35 (PR 7b): `seroval` upgraded to 1.6.11; unused direct Zod and unused `vite-plugin-pwa` removed; transitive Zod resolved to 4.6.6; Dependabot changed to the Bun ecosystem.
+The plan adds no dependencies, database tables, migrations, row security rules (RLS), Supabase calls or backend code. It makes no changes to `public/sw.js`, `service-worker.ts`, sync, auth, data or BNPL.
 
-Earlier merged product work includes PR #8 reminder schedule engine, PR #9 even-split remainder, PR #10 Light default, PR #12 lend/repayment flow, and PR #13 reimbursement removal.
+## Conflicts and decisions to note
+- **Phone top bar is crowded.** It already wraps the logo, sync badge and space picker. The More button goes on the first row beside the sync badge, and the space picker stays on its own row. Very narrow phones (320 px) need a check.
+- **No More in the bottom bar on phones.** People used to the old spot will find it at the top right. The More panel and its pages stay the same.
+- **Phone label length.** "Learn & Share" is too long for a 5-item bar, so phones show "Learn". The page title still says "Learn & Share".
+- **Offline today.** The service worker may already cache visited pages, including the new ones. Stage 1 does not change that. Real offline rules (lessons yes, Community no) come in the later PR.
+- **Old `/reports` page** remains unchanged.
 
-## 3. Security work: complete for this phase
-
-**The agreed security work for this phase is COMPLETE.** This status includes explicit deferrals and known gaps below. It is not a claim that PocketVault is risk-free or that owner-only configuration and publishing tasks have been completed.
-
-| Work | Final status | Notes |
-|---|---|---|
-| PR 1 — repository hygiene | Merged (#29) | Dependabot, Bun pin, non-blocking audit |
-| PR 2 — small hardening | Merged (#30) | Privacy notice v2, chart CSS validation, targeted error redaction |
-| PR 2 documentation follow-up | Merged (#31) | Corrected implementation status |
-| PR 3 — security headers | Merged (#32) | Headers, report-only CSP, sanitized SSR errors |
-| PR 4 — local data wipe | Closed unmerged (#33) | No wipe feature merged |
-| PR 5 — service-worker exclusions | Deferred indefinitely | Required before offline support is ever turned on |
-| PR 6 — server-side limits and safe sync rejection | Deferred indefinitely | Server-side size/row limits remain absent |
-| PR 7a — documentation reconciliation | Merged (#34) | Docs-only |
-| PR 7b — dependency remediation | Merged (#35) | Narrow dependency/lockfile changes |
-
-### PRs 5 and 6: recorded assumptions
-
-- **Device use:** assumed: members use their own devices.
-- **New sign-ups:** new sign-ups are planned to be turned off by the owner in Lovable Cloud (not yet confirmed).
-
-The PR 5/6 deferral depends on both assumptions. Revisit if either does not hold, including if members share devices or new sign-ups remain enabled. Reassess before expanding to a broader or less trusted user population.
-
-## 4. Dependency audit: final result
-
-The Bun 1.4.5 audit reported 30 findings before PR #35 and 26 after it:
-
-| Audit | Critical | High | Moderate | Low | Total |
-|---|---:|---:|---:|---:|---:|
-| Before PR 7b | 1 | 14 | 14 | 1 | 30 |
-| After PR 7b | 1 | 13 | 11 | 1 | 26 |
-
-PR #35:
-
-- Upgraded `seroval` to 1.6.11. This cleared the only finding classified as runtime-shipped in the reviewed dependency paths.
-- Removed the unused direct `zod` dependency; transitive Zod resolves to 4.6.6.
-- Removed unused `vite-plugin-pwa` and its PWA-only dependency tree.
-- Changed Dependabot from npm to the Bun ecosystem for `bun.lock`.
-- Did not force unrelated `nanoid` or `source-map-js` updates. No new packages or major upgrades were introduced.
-
-The remaining **26 findings are in dev/test/build-tool dependency paths and are deferred**. One critical finding remains in the tooling dependency path; this is a risk-based deferral, not a claim that the package is vulnerability-free. Revisit if a development server is ever exposed to untrusted networks or if dependency paths change. Dependabot PRs are never merged without the owner's explicit approval.
-
-## 5. Final security posture and known gaps
-
-### Implemented / verified
-
-- Database grant and public default-privilege hardening from PR #26 was applied to the live database by Claude through the Lovable database connection and verified afterward with read-only queries. Anon has no access to `ledger_records` or `feedback`; authenticated retains the documented grants. RLS/policies, `push_record`, and function default privileges were not changed by PR #26.
-- Privacy consent gate and password recovery route are in the repository. The recovery route has an eight-character client-side password minimum.
-- Privacy notice v2 is current; accounts with v1 consent should be prompted to accept v2.
-- Chart CSS IDs, custom-property keys, and supported color syntax are validated/allowlisted.
-- Project-owned error logging/telemetry wrappers redact long digit runs, email-like strings, and URL query values. This is targeted redaction, not comprehensive secret detection.
-- Security response headers and sanitized SSR error responses are in the repository. CSP remains report-only except for the enforced frame-ancestors directive.
-- Dependabot uses the Bun ecosystem and runs weekly. Dependabot PRs require owner approval before merge.
-
-### Known technical gaps
-
-- **Local data after sign-out:** local ledger data stays on the device after normal sign-out. PR #33 was closed unmerged; no dedicated local-data wipe feature is present.
-- **Server-side limits:** server-side record-size limits and per-owner row limits are not implemented.
-- **Service-worker exclusions:** exclusions for `/reset-password` and `/privacy-notice` are pending and must be addressed before offline support is ever turned on.
-- **Offline support:** default OFF.
-- **Deployment verification:** merged source does not prove that the published hosting layer serves the intended headers or latest app build.
-
-### Owner-only items — not confirmed by the repo
-
-Each item below requires owner action or verification outside the repository:
-
-- **Not confirmed by the repo — Lovable Cloud auth settings:** email auto-confirm is OFF; minimum password length is 8; anonymous sign-ins are OFF; and the redirect URL for `/reset-password` is configured correctly.
-- **Not confirmed by the repo — new sign-ups:** the owner will turn off new sign-ups in Lovable Cloud after testing. This is planned, not confirmed.
-- **Not confirmed by the repo — GitHub push protection:** the owner verifies/enables push protection in GitHub settings.
-- **Not confirmed by the repo — publishing from Lovable:** the owner clicks Publish in Lovable and verifies the published site.
-
-**Publishing rule:** the published site does not contain any merged change until the owner clicks **Publish** in Lovable. A GitHub merge alone does not publish or deploy the change.
-
-## 6. Remaining product work
-
-- Full browser/device/keyboard/screen-reader accessibility QA.
-- Design system, illustrations, backgrounds, dark mode, and cross-page visual QA.
-- Navigation and core-page redesign.
-- Full end-to-end BNPL payment/reminder and device QA.
-- Day/week/month/year filter reconciliation.
-- Responsible BNPL campaign hub.
-- First-time tutorial (last).
-
-## 7. Operating rules
-
-- GitHub-first; one task, one backup branch, one feature branch, and one PR at a time. Never commit directly to `main`.
-- Dependabot PRs are never merged without the owner's explicit approval.
-- No live database migrations.
-- Do not claim a change is published based only on a GitHub merge. The owner must click Publish in Lovable.
-- Preserve strict TypeScript, integer centavos, Asia/Manila dates, and managed-space privacy.
-- Do not modify `src/lib/sync-engine.ts`, `src/lib/store.ts`, or `src/lib/remote.ts` without separate owner instructions.
-- Report CI only from observed GitHub Actions results for the exact PR head SHA.
+## Checks after building
+Run vitest on the navigation, learn-content and help tests, then the full suite. Read the build log. Check phone and computer sizes in the browser, if the privacy notice allows it without accepting on your account.
