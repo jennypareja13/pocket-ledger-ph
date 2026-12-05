@@ -26,8 +26,12 @@ const assetDirectories = outputFiles
   .filter((path, index, all) => all.indexOf(path) === index)
   .map((parent) => join(parent, "assets"));
 
-if (!manifestPath) throw new Error("TanStack Start server manifest was not found under .output/server.");
-if (routerPaths.length === 0) throw new Error("No .output/server/_ssr/router-*.mjs chunk was found.");
+if (!manifestPath) {
+  throw new Error("TanStack Start server manifest was not found under .output/server.");
+}
+if (routerPaths.length === 0) {
+  throw new Error("No .output/server/_ssr/router-*.mjs chunk was found.");
+}
 
 const assetDirectory = assetDirectories
   .map((directory) => ({ directory, files: walkFiles(directory) }))
@@ -35,7 +39,9 @@ const assetDirectory = assetDirectories
   .sort((a, b) => b.files.length - a.files.length)[0];
 
 if (!assetDirectory) {
-  throw new Error("Could not locate the client assets directory containing the root index-*.js entry.");
+  throw new Error(
+    "Could not locate the client assets directory containing the root index-*.js entry.",
+  );
 }
 
 const manifestSource = readFileSync(manifestPath, "utf8");
@@ -101,7 +107,9 @@ const scriptReferences = [...scriptsEntry[1].matchAll(/["']([^"']+\.m?js(?:[?#][
   .filter((value) => /(?:^|\/)index-[^/]+\.js(?:[?#]|$)/.test(value));
 
 if (scriptReferences.length === 0) {
-  throw new Error("The TanStack Start manifest scripts entry did not identify the root index-*.js script.");
+  throw new Error(
+    "The TanStack Start manifest scripts entry did not identify the root index-*.js script.",
+  );
 }
 
 const stylesheetReferences = new Set();
@@ -125,7 +133,11 @@ const diskPaths = new Set(
 );
 const rootReferences = [...scriptReferences, ...stylesheetReferences];
 const syntheticRootHtml = rootReferences
-  .map((value) => (value.endsWith(".css") ? '<link rel="stylesheet" href="' + value + '">' : '<script type="module" src="' + value + '"></script>'))
+  .map((value) =>
+    value.endsWith(".css")
+      ? '<link rel="stylesheet" href="' + value + '">'
+      : '<script type="module" src="' + value + '"></script>',
+  )
   .join("\n");
 
 const sandbox = {
@@ -177,14 +189,24 @@ while (queue.length > 0) {
   }
 }
 
-const unreached = [...diskPaths].filter((path) => !visited.has(origin + path)).sort();
+const unreached = [...diskPaths]
+  .filter((path) => !visited.has(origin + path))
+  .sort();
 process.stdout.write("Production assets on disk: " + diskPaths.size + "\n");
 process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\n");
-process.stdout.write("Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\n");
+process.stdout.write(
+  "Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\n",
+);
 process.stdout.write("Discovery errors: " + (errors.length ? errors.join("\n") : "none") + "\n");
-process.stdout.write("Discovered references missing on disk: " + (missingReferences.length ? missingReferences.join(", ") : "none") + "\n");
+process.stdout.write(
+  "Discovered references missing on disk: " +
+    (missingReferences.length ? missingReferences.join(", ") : "none") +
+    "\n",
+);
 
 if (visited.size > 120) errors.push("Discovered asset set exceeds MAX_ASSET_ENTRIES (120).");
 if (unreached.length || errors.length || missingReferences.length) {
-  throw new Error("Offline asset discovery does not cover the complete production asset directory.");
+  throw new Error(
+    "Offline asset discovery does not cover the complete production asset directory.",
+  );
 }
