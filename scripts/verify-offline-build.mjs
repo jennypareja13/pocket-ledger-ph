@@ -44,13 +44,13 @@ function getRouteBlock(routeKey, startAt = 0) {
   const marker = routeKey === "__root__" ? "__root__: {" : '"' + routeKey + '": {';
   const start = manifestSource.indexOf(marker, startAt);
   if (start < 0) throw new Error("Production route manifest is missing " + routeKey);
-  const end = manifestSource.indexOf("\\n\\t}", start);
+  const end = manifestSource.indexOf("\n\t}", start);
   if (end < 0) throw new Error("Production route manifest block is incomplete for " + routeKey);
   return manifestSource.slice(start, end);
 }
 
 const rootBlock = getRouteBlock("__root__");
-const entryMatch = rootBlock.match(/scripts:\\s*\\[\\{\\s*attrs:\\s*\\{[\\s\\S]*?src:\\s*"([^"]+)"/);
+const entryMatch = rootBlock.match(/scripts:\s*\[\{\s*attrs:\s*\{[\s\S]*?src:\s*"([^"]+)"/);
 const rootEntry = entryMatch?.[1];
 
 if (!rootEntry || !rootEntry.startsWith("/assets/")) {
@@ -69,12 +69,12 @@ const routeEvidence = new Map();
 
 for (const routeKey of routeKeys) {
   const block = getRouteBlock(routeKey);
-  if (/\\bscripts\\s*:/.test(block)) {
+  if (/\bscripts\s*:/.test(block)) {
     throw new Error(
       "Route " + routeKey + " declares a separate script entry instead of inheriting __root__.",
     );
   }
-  const preloads = [...block.matchAll(/"([^"]+\\.js)"/g)].map((match) => match[1]);
+  const preloads = [...block.matchAll(/"([^"]+\.js)"/g)].map((match) => match[1]);
   routeEvidence.set(routeKey, preloads);
 }
 
@@ -85,14 +85,14 @@ for (const [route, preloads] of routeEvidence) {
 }
 
 process.stdout.write(
-  "Production route manifest: one inherited root module entry for all checked routes.\\n",
+  "Production route manifest: one inherited root module entry for all checked routes.\n",
 );
-process.stdout.write("__root__ script: " + rootEntry + "\\n");
+process.stdout.write("__root__ script: " + rootEntry + "\n");
 for (const [route, preloads] of routeEvidence) {
-  process.stdout.write(route + " preloads: " + preloads.join(", ") + "\\n");
+  process.stdout.write(route + " preloads: " + preloads.join(", ") + "\n");
 }
 process.stdout.write(
-  "The route-specific preload lists differ; the update fingerprint intentionally uses only the root script entry.\\n",
+  "The route-specific preload lists differ; the update fingerprint intentionally uses only the root script entry.\n",
 );
 const scriptsEntry = manifestSource.match(/\bscripts\s*:\s*\[([\s\S]*?)\]/);
 if (!scriptsEntry) throw new Error("The TanStack Start manifest has no scripts entry.");
