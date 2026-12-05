@@ -157,7 +157,8 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(
-  workerSource + "\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };",
+  workerSource +
+    "\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };",
   sandbox,
   { filename: "public/sw.js" },
 );
@@ -189,9 +190,7 @@ while (queue.length > 0) {
   }
 }
 
-const unreached = [...diskPaths]
-  .filter((path) => !visited.has(origin + path))
-  .sort();
+const unreached = [...diskPaths].filter((path) => !visited.has(origin + path)).sort();
 process.stdout.write("Production assets on disk: " + diskPaths.size + "\n");
 process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\n");
 process.stdout.write(
