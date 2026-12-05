@@ -1,0 +1,21 @@
+/*
+ * Regression evidence supplied from the real PocketVault main build.
+ * Filenames are illustrative; the regression checks do not depend on hashes.
+ */
+
+// REAL BUILD EXCERPT: Vite emits template-literal dynamic imports.
+component:el(()=>P_(()=>import(`./_shell-example.js`),__vite__mapDeps([0,1,2])));
+component:el(()=>P_(()=>import(`./auth-example.js`),__vite__mapDeps([20,2,5])));
+component:el(()=>P_(()=>import(`./privacy-notice-example.js`),[]),`component`);
+
+// REAL BUILD EXCERPT: Vite preload map entries are bare assets/ paths.
+__vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=[
+  "assets/shell-example.js",
+  "assets/dist-example.js",
+  "assets/input-example.js",
+  "assets/sonner-example.js"
+]))=>i.map((index)=>d[index]);
+
+// SYNTHETIC ONLY: no CSS url() reference exists in the supplied real build.
+// This is retained as a text fixture for future CSS dependency parsing tests.
+@font-face { font-family: Example; src: url("./example-font.woff2"); }

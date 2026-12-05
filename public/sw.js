@@ -126,7 +126,8 @@ async function discoverDependencies(assetUrl, source) {
   const dependencies = new Set();
   const addReference = (value) => {
     try {
-      const url = new URL(value, assetUrl);
+      // Vite preload-map entries look like "assets/x.js": resolve them from the site root.
+      const url = new URL(value.startsWith("assets/") ? `/${value}` : value, assetUrl);
       if (
         url.origin === self.location.origin &&
         url.pathname.startsWith("/assets/") &&
@@ -140,17 +141,20 @@ async function discoverDependencies(assetUrl, source) {
   };
 
   if (/\.m?js$/i.test(pathname)) {
-    const importPattern = /(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g;
+    // Built bundles quote imports with ", ' or ` (the production build uses backticks).
+    const importPattern = /(?:\bfrom\s*|\bimport\s*\(?\s*)(["'`])([^"'`\s$]+)\1/g;
+    // A path-like string only: same quote on both ends, no whitespace or code characters,
+    // and a recognizable prefix, so it cannot span across unrelated code.
     const assetPattern =
-      /["']([^"']+\.(?:css|woff2?|ttf|otf|png|jpe?g|svg|webp|avif)(?:[?#][^"']*)?)["']/gi;
+      /(["'`])((?:\.{1,2}\/|\/|assets\/)[^"'`\s()[\]{};=,<>$]+\.(?:css|woff2?|ttf|otf|png|jpe?g|svg|webp|avif)(?:[?#][^"'`\s]*)?)\1/gi;
     let parsedImports = 0;
     for (const match of source.matchAll(importPattern)) {
-      if (/\.(?:m?js)(?:[?#].*)?$/i.test(match[1])) {
-        addReference(match[1]);
+      if (/\.(?:m?js)(?:[?#].*)?$/i.test(match[2])) {
+        addReference(match[2]);
         parsedImports += 1;
       }
     }
-    for (const match of source.matchAll(assetPattern)) addReference(match[1]);
+    for (const match of source.matchAll(assetPattern)) addReference(match[2]);
     if (/\bimport\s*\(/.test(source) && parsedImports === 0) {
       throw new Error("Dynamic imports were present but could not be discovered.");
     }
