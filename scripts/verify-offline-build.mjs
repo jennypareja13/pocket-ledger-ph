@@ -15,10 +15,10 @@ function walkFiles(directory) {
 
 const outputFiles = walkFiles(outputRoot);
 const manifestPath = outputFiles.find((path) =>
-  /[\\/]server[\\/]_tanstack-start-manifest_v-[^\\/]+\\.mjs$/.test(path),
+  /[\\/]server[\\/]_tanstack-start-manifest_v-[^\\/]+\.mjs$/.test(path),
 );
 const routerPaths = outputFiles.filter((path) =>
-  /[\\/]server[\\/]_ssr[\\/]router-[^\\/]+\\.mjs$/.test(path),
+  /[\\/]server[\\/]_ssr[\\/]router-[^\\/]+\.mjs$/.test(path),
 );
 const assetDirectories = outputFiles
   .filter((path) => path.split(/[\\/]/).includes("assets"))
@@ -31,7 +31,7 @@ if (routerPaths.length === 0) throw new Error("No .output/server/_ssr/router-*.m
 
 const assetDirectory = assetDirectories
   .map((directory) => ({ directory, files: walkFiles(directory) }))
-  .filter(({ files }) => files.some((path) => /[\\/]index-[^\\/]+\\.js$/.test(path)))
+  .filter(({ files }) => files.some((path) => /[\\/]index-[^\\/]+\.js$/.test(path)))
   .sort((a, b) => b.files.length - a.files.length)[0];
 
 if (!assetDirectory) {
@@ -39,11 +39,11 @@ if (!assetDirectory) {
 }
 
 const manifestSource = readFileSync(manifestPath, "utf8");
-const scriptsEntry = manifestSource.match(/\\bscripts\\s*:\\s*\\[([\\s\\S]*?)\\]/);
+const scriptsEntry = manifestSource.match(/\bscripts\s*:\s*\[([\s\S]*?)\]/);
 if (!scriptsEntry) throw new Error("The TanStack Start manifest has no scripts entry.");
-const scriptReferences = [...scriptsEntry[1].matchAll(/["']([^"']+\\.m?js(?:[?#][^"']*)?)["']/g)]
+const scriptReferences = [...scriptsEntry[1].matchAll(/["']([^"']+\.m?js(?:[?#][^"']*)?)["']/g)]
   .map((match) => match[1])
-  .filter((value) => /(?:^|\\/)index-[^/]+\\.js(?:[?#]|$)/.test(value));
+  .filter((value) => /(?:^|\/)index-[^/]+\.js(?:[?#]|$)/.test(value));
 
 if (scriptReferences.length === 0) {
   throw new Error("The TanStack Start manifest scripts entry did not identify the root index-*.js script.");
@@ -52,7 +52,7 @@ if (scriptReferences.length === 0) {
 const stylesheetReferences = new Set();
 for (const routerPath of routerPaths) {
   const routerSource = readFileSync(routerPath, "utf8");
-  for (const match of routerSource.matchAll(/["']([^"']+\\.css(?:[?#][^"']*)?)["']/g)) {
+  for (const match of routerSource.matchAll(/["']([^"']+\.css(?:[?#][^"']*)?)["']/g)) {
     const value = match[1];
     if (value.startsWith("/assets/") || value.startsWith("assets/")) {
       stylesheetReferences.add(value);
@@ -71,7 +71,7 @@ const diskPaths = new Set(
 const rootReferences = [...scriptReferences, ...stylesheetReferences];
 const syntheticRootHtml = rootReferences
   .map((value) => (value.endsWith(".css") ? '<link rel="stylesheet" href="' + value + '">' : '<script type="module" src="' + value + '"></script>'))
-  .join("\\n");
+  .join("\n");
 
 const sandbox = {
   self: { location: { origin }, addEventListener() {} },
@@ -90,7 +90,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(
-  workerSource + "\\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };",
+  workerSource + "\n;globalThis.__offlineDiscovery = { discoverShellAssets, discoverDependencies };",
   sandbox,
   { filename: "public/sw.js" },
 );
@@ -123,11 +123,11 @@ while (queue.length > 0) {
 }
 
 const unreached = [...diskPaths].filter((path) => !visited.has(origin + path)).sort();
-process.stdout.write("Production assets on disk: " + diskPaths.size + "\\n");
-process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\\n");
-process.stdout.write("Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\\n");
-process.stdout.write("Discovery errors: " + (errors.length ? errors.join("\\n") : "none") + "\\n");
-process.stdout.write("Discovered references missing on disk: " + (missingReferences.length ? missingReferences.join(", ") : "none") + "\\n");
+process.stdout.write("Production assets on disk: " + diskPaths.size + "\n");
+process.stdout.write("Assets reached by public/sw.js discovery: " + visited.size + "\n");
+process.stdout.write("Unreached assets: " + (unreached.length ? unreached.join(", ") : "none") + "\n");
+process.stdout.write("Discovery errors: " + (errors.length ? errors.join("\n") : "none") + "\n");
+process.stdout.write("Discovered references missing on disk: " + (missingReferences.length ? missingReferences.join(", ") : "none") + "\n");
 
 if (visited.size > 120) errors.push("Discovered asset set exceeds MAX_ASSET_ENTRIES (120).");
 if (unreached.length || errors.length || missingReferences.length) {
