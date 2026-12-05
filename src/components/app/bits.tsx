@@ -9,10 +9,12 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  actionsClassName,
 }: {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  actionsClassName?: string;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -20,7 +22,7 @@ export function PageHeader({
         <h1 className="font-display text-3xl font-medium text-foreground">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className={cn("flex flex-wrap gap-2", actionsClassName)}>{actions}</div>}
     </div>
   );
 }
