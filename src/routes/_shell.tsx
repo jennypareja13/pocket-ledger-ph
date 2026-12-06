@@ -2,6 +2,7 @@ import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/
 import { useEffect, useState, type FormEvent } from "react";
 import {
   BarChart3,
+  BookOpen,
   CalendarClock,
   CircleHelp,
   LayoutDashboard,
@@ -62,6 +63,7 @@ const NAV_ICONS = {
   budgets: PiggyBank,
   bnpl: CalendarClock,
   analysis: BarChart3,
+  learn: BookOpen,
   more: Menu,
 };
 
@@ -404,7 +406,21 @@ function Layout() {
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-border/80 bg-card/85 px-4 py-3 shadow-soft backdrop-blur-xl md:hidden">
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <VaultLogo />
-            <SyncBadge />
+            <div className="flex items-center gap-1">
+              <SyncBadge />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="More pages"
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen(true)}
+                className="size-11 shrink-0"
+              >
+                <Menu aria-hidden="true" className="size-5" />
+              </Button>
+            </div>
             <SpacePicker className="w-full" />
           </div>
         </header>
