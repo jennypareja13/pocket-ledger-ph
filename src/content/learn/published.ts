@@ -1,4 +1,6 @@
-import type { PublishedLesson } from "@/lib/learn-content";
+import { isLessonPublishable, type PublishedLesson } from "@/lib/learn-content";
 
 // Keep this list empty until each lesson has completed its required reviews.
-export const publishedLessons: PublishedLesson[] = [];
+const reviewedLessons: PublishedLesson[] = [];
+
+export const publishedLessons = reviewedLessons.filter(isLessonPublishable);

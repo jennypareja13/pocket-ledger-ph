@@ -163,8 +163,19 @@ Checked on December 5, 2026. Verify every fee and rule on the official page befo
 • Shopee Help Center: SPayLater terms. Search excerpt only, not opened. Source of the provider name and SEC statement.
 • Shopee Help Center: Other SPayLater FAQs. Search excerpt only, not opened. Source of the late-payment consequences and the 2-day payment-center advice.
 
+Sources
+Checked on December 5, 2026. Verify every fee and rule on the official page before publishing.
+• Shopee Help Center: How do I calculate my SPayLater installment?. Page opened. Source of the fees, the ₱10,000 sample, and the note on 0% promotions.
+• Shopee Help Center: SPayLater terms. Search excerpt only, not opened. Source of the provider name and SEC statement.
+• Shopee Help Center: Other SPayLater FAQs. Search excerpt only, not opened. Source of the late-payment consequences and the 2-day payment-center advice.
+• SEC Memorandum Circular No. 18, s. 2019. Copy of the circular seen in search, not opened. Confirm the text on sec.gov.ph.
+• Inquirer: SEC, government agencies boost crackdown on abusive lending practices. Search excerpt only, not opened. Source of the complaint channels (SEC, NBI, PNP).
+
 Open items before publishing
-• Fees for products other than SPayLater (GCredit/GGives, Maya, Atome, LazPayLater, TikTok PayLater) must be checked against each provider's current terms.`,
+• Lesson 6: fees for products other than SPayLater (GCredit/GGives, Maya, Atome, LazPayLater, TikTok PayLater), from each provider's current terms.
+• Lesson 7: confirm the SEC circular and complaint channels on sec.gov.ph, and check whether any BSP rule applies to your products.
+• Adviser review of every lesson.
+• Native-speaker check of the Bisaya phrases.`,
   },
   {
     id: "your-rights-when-you-owe",
