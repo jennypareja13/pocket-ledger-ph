@@ -3,43 +3,23 @@ import { getNavItems, isActiveNavItem } from "@/lib/navigation";
 
 describe("getNavItems", () => {
   it("places Learn & Share before More in the desktop sidebar", () => {
-    expect(getNavItems({ bnplEnabled: true, isDesktop: true }).map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "BNPL",
-      "Analysis",
-      "Learn & Share",
-      "More",
-    ]);
+    const items = getNavItems({ bnplEnabled: true, isDesktop: true }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "BNPL", "Analysis", "Learn & Share", "More"]);
   });
 
   it("uses Learn & Share as the final mobile destination when BNPL is enabled", () => {
-    expect(getNavItems({ bnplEnabled: true, isDesktop: false }).map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "BNPL",
-      "Analysis",
-      "Learn & Share",
-    ]);
+    const items = getNavItems({ bnplEnabled: true, isDesktop: false }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "BNPL", "Analysis", "Learn & Share"]);
   });
 
   it("keeps Learn & Share in mobile navigation when BNPL is disabled", () => {
-    expect(getNavItems({ bnplEnabled: false, isDesktop: false }).map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "Analysis",
-      "Learn & Share",
-    ]);
+    const items = getNavItems({ bnplEnabled: false, isDesktop: false }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "Analysis", "Learn & Share"]);
   });
 
   it("keeps More in the desktop sidebar when BNPL is disabled", () => {
-    expect(getNavItems({ bnplEnabled: false, isDesktop: true }).map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "Analysis",
-      "Learn & Share",
-      "More",
-    ]);
+    const items = getNavItems({ bnplEnabled: false, isDesktop: true }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "Analysis", "Learn & Share", "More"]);
   });
 });
 

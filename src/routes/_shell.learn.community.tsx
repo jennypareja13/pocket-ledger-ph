@@ -38,9 +38,9 @@ function Community() {
       </div>
       <Panel title="Coming soon">
         <p className="text-sm text-muted-foreground">
-          The Community feed is planned as a place to share experiences and learn from others. It
-          is not open yet. Posting, comments, reactions and member profiles are not available in
-          Stage 1.
+          The Community feed is planned as a place to share experiences and learn from others. It is
+          not open yet. Posting, comments, reactions and member profiles are not available in Stage
+          1.
         </p>
       </Panel>
       <Link
