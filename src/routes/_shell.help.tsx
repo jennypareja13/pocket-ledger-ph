@@ -63,6 +63,7 @@ function Help() {
     "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
     "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
     "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
+    "Learn Share Learning Center educational lessons Community social feed Coming soon read lessons posts comments offline",
   ] as const;
   const visibleSectionCount = searchableSections.filter((section) =>
     matchesHelpSearch(search, section),
@@ -383,9 +384,10 @@ function Help() {
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Navigation icons are visual shortcuts shown beside page names. The text label is the
-              clearest guide to each destination. On desktop, the main pages appear in the sidebar
-              and the remaining pages are under More. On mobile, use the bottom navigation and open
-              More for Accounts, Spaces & categories, Settings and Help.
+              clearest guide to each destination. On desktop, Home, Budgets, BNPL when enabled,
+              Analysis and Learn & Share appear in the sidebar; the remaining pages are under More.
+              On mobile, use the bottom navigation for those main pages. Open More from the top-right
+              button beside Sync for Accounts, Spaces & categories, Settings and Help.
             </p>
             <p>
               The highlighted item shows the section you are currently viewing, including when you
@@ -449,6 +451,26 @@ function Help() {
                 options. Do not share your password or backup file with anyone.
               </p>
             </div>
+          </div>
+        </HelpPanel>
+        <HelpPanel
+          query={search}
+          searchText={searchableSections[11]}
+          title="Learn & Share"
+        >
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Learn & Share has two areas. The Learning Center contains PocketVault educational
+              lessons. Community is planned as a place for people to share experiences, but it is
+              not available yet and does not accept posts, comments or reactions in this stage.
+            </p>
+            <p>
+              Lessons are being prepared for adviser review. They will appear in the Learning
+              Center only after the required review and verification steps are complete.
+            </p>
+            <Link className="font-medium text-primary underline underline-offset-4" to="/learn">
+              Open Learn & Share
+            </Link>
           </div>
         </HelpPanel>
       </div>
