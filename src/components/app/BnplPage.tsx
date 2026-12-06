@@ -214,6 +214,7 @@ export function BnplPage() {
       <PageHeader
         title="Buy now, pay later"
         subtitle={`Payments are only marked paid when you confirm them. ${formatMonth(v.month)}.`}
+        actionsClassName="w-full sm:w-auto"
         actions={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <BnplCostCalculator
