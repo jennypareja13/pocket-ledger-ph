@@ -386,8 +386,8 @@ function Help() {
               Navigation icons are visual shortcuts shown beside page names. The text label is the
               clearest guide to each destination. On desktop, Home, Budgets, BNPL when enabled,
               Analysis and Learn & Share appear in the sidebar; the remaining pages are under More.
-              On mobile, use the bottom navigation for those main pages. Open More from the top-right
-              button beside Sync for Accounts, Spaces & categories, Settings and Help.
+              On mobile, use the bottom navigation for those main pages. Open More from the
+              top-right button beside Sync for Accounts, Spaces & categories, Settings and Help.
             </p>
             <p>
               The highlighted item shows the section you are currently viewing, including when you
@@ -453,11 +453,7 @@ function Help() {
             </div>
           </div>
         </HelpPanel>
-        <HelpPanel
-          query={search}
-          searchText={searchableSections[11]}
-          title="Learn & Share"
-        >
+        <HelpPanel query={search} searchText={searchableSections[11]} title="Learn & Share">
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Learn & Share has two areas. The Learning Center contains PocketVault educational
@@ -465,8 +461,8 @@ function Help() {
               not available yet and does not accept posts, comments or reactions in this stage.
             </p>
             <p>
-              Lessons are being prepared for adviser review. They will appear in the Learning
-              Center only after the required review and verification steps are complete.
+              Lessons are being prepared for adviser review. They will appear in the Learning Center
+              only after the required review and verification steps are complete.
             </p>
             <Link className="font-medium text-primary underline underline-offset-4" to="/learn">
               Open Learn & Share
