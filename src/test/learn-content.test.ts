@@ -18,8 +18,12 @@ describe("Learn & Share publication safeguards", () => {
       review: { adviserApproved: true, sourcesVerified: null, bisayaChecked: true },
     };
     expect(isLessonPublishable(ready)).toBe(true);
-    expect(isLessonPublishable({ ...ready, review: { ...ready.review, adviserApproved: false } })).toBe(false);
-    expect(isLessonPublishable({ ...ready, review: { ...ready.review, bisayaChecked: false } })).toBe(false);
+    expect(
+      isLessonPublishable({ ...ready, review: { ...ready.review, adviserApproved: false } }),
+    ).toBe(false);
+    expect(
+      isLessonPublishable({ ...ready, review: { ...ready.review, bisayaChecked: false } }),
+    ).toBe(false);
   });
 
   it("requires source verification for lessons that have unresolved source checks", () => {
