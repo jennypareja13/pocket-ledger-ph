@@ -44,7 +44,9 @@ export function BnplReminderPanel({
           View BNPL
         </Link>
       }
-      className={compact ? "mt-4 border-primary/20 bg-primary/5" : "mb-4 border-primary/30 bg-primary/5"}
+      className={
+        compact ? "mt-4 border-primary/20 bg-primary/5" : "mb-4 border-primary/30 bg-primary/5"
+      }
     >
       <div role="status" aria-live="polite">
         <ul className={compact ? "space-y-2" : "space-y-3"}>
