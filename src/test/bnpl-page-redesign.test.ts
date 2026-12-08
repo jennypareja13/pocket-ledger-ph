@@ -25,7 +25,7 @@ describe("BNPL page redesign boundaries", () => {
     const reminderIndex = page.indexOf("<BnplReminderPanel spaceId=");
     const calculatorIndex = page.indexOf("<BnplCostCalculator");
     const newPlanIndex = page.indexOf(">New plan</span>");
-    const payIndex = page.indexOf(">Pay</Button>");
+    const payIndex = page.indexOf("onClick={scrollToPlatformPayments}");
     const limitsIndex = page.indexOf('<Panel title="My limits"');
     const unpaidIndex = page.indexOf('label="Unpaid this month"');
     const plansIndex = page.indexOf('<Panel title="Active plans"');
