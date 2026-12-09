@@ -65,10 +65,9 @@ beforeEach(() => {
 describe("BNPL Learn & Share link", () => {
   it("shows a link to the Learning Center", () => {
     render(<BnplPage />);
-    expect(screen.getByRole("link", { name: /Learn & Share: smarter BNPL habits/ })).toHaveAttribute(
-      "href",
-      "/learn",
-    );
+    expect(
+      screen.getByRole("link", { name: /Learn & Share: smarter BNPL habits/ }),
+    ).toHaveAttribute("href", "/learn");
   });
 });
 
