@@ -1,9 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { BnplPage } from "@/components/app/BnplPage";
 import { bnplView } from "@/lib/bnpl-view";
 import { setBnplLimits } from "@/lib/bnpl-actions";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}));
 
 vi.mock("@/components/app/AppProvider", () => ({
   useApp: vi.fn(),
