@@ -20,16 +20,24 @@ function collectTsxFiles(directory: string): string[] {
 }
 
 describe("BNPL page redesign boundaries", () => {
-  it("keeps the required page order and puts Active plans before Platform payments", () => {
+  it("shows reminders above page actions and keeps Active plans before Platform payments", () => {
+    const headingIndex = page.indexOf('title="Buy now, pay later"');
+    const reminderIndex = page.indexOf("<BnplReminderPanel spaceId=");
+    const calculatorIndex = page.indexOf("<BnplCostCalculator");
+    const newPlanIndex = page.indexOf(">New plan</span>");
+    const payIndex = page.indexOf("onClick={scrollToPlatformPayments}");
     const limitsIndex = page.indexOf('<Panel title="My limits"');
     const unpaidIndex = page.indexOf('label="Unpaid this month"');
-    const reminderIndex = page.indexOf("<BnplReminderPanel spaceId=");
     const plansIndex = page.indexOf('<Panel title="Active plans"');
     const paymentsIndex = page.indexOf('id="platform-payments"');
-    expect(limitsIndex).toBeGreaterThan(-1);
+    expect(headingIndex).toBeGreaterThan(-1);
+    expect(headingIndex).toBeLessThan(reminderIndex);
+    expect(reminderIndex).toBeLessThan(calculatorIndex);
+    expect(calculatorIndex).toBeLessThan(newPlanIndex);
+    expect(newPlanIndex).toBeLessThan(payIndex);
+    expect(payIndex).toBeLessThan(limitsIndex);
     expect(limitsIndex).toBeLessThan(unpaidIndex);
-    expect(unpaidIndex).toBeLessThan(reminderIndex);
-    expect(reminderIndex).toBeLessThan(plansIndex);
+    expect(unpaidIndex).toBeLessThan(plansIndex);
     expect(plansIndex).toBeLessThan(paymentsIndex);
   });
 
@@ -54,7 +62,7 @@ describe("BNPL page redesign boundaries", () => {
     expect(calculator).toContain('import { Calculator } from "lucide-react"');
     expect(calculator).toContain("Before you buy");
     expect(page).toContain("<BnplCostCalculator");
-    expect(page).toContain("<Plus /> New plan");
+    expect(page).toContain(">New plan</span>");
     expect(page).toContain("Pay");
     expect(page).toContain("scrollToPlatformPayments");
     expect(page).toContain('window.matchMedia("(prefers-reduced-motion: reduce)")');
@@ -74,7 +82,7 @@ describe("BNPL page redesign boundaries", () => {
 
   it("keeps the due-soon reminder hidden when the reminder view has no items", () => {
     expect(reminder).toContain("if (reminders.length === 0) return null");
-    expect(reminder).toContain('title="Due soon"');
+    expect(reminder).toContain("Payment reminder");
   });
 
   it("keeps the overdue notice, month navigation, empty month copy and existing payment review action", () => {

@@ -278,7 +278,11 @@ function Help() {
                 <p>
                   BNPL helps you track purchases paid through installment providers. Add a plan with
                   its purchase details and installment schedule, then review upcoming and overdue
-                  amounts on the BNPL page.
+                  amounts on the BNPL page. When an installment reminder is scheduled for today, a
+                  notification-style reminder appears near the top of the BNPL page with the
+                  purchase, provider, due date and remaining amount. The reminder schedule includes
+                  a one-week heads-up, daily countdown reminders from five days before the due date,
+                  and a due-day reminder. These are in-app reminders, not phone push notifications.
                 </p>
                 <p>
                   When you pay a provider, record the platform payment in BNPL so the related
