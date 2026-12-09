@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_shell/learn/$lessonId")({
   component: LessonDetail,
 });
 
-function LessonDetail() {
+export function LessonDetail() {
   const { lessonId } = Route.useParams();
   const lesson = publishedLessons.find((item) => item.id === lessonId);
   if (!lesson) {

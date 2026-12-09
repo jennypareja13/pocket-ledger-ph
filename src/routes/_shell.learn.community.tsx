@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_shell/learn/community")({
   component: Community,
 });
 
-function Community() {
+export function Community() {
   return (
     <>
       <PageHeader

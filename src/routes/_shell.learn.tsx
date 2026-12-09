@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_shell/learn")({
   component: LearningCenter,
 });
 
-function LearningCenter() {
+export function LearningCenter() {
   const pathname = useLocation({ select: (location) => location.pathname });
   // /learn is the parent of /learn/community and /learn/$lessonId, so show child pages there.
   if (pathname.replace(/\/+$/, "") !== "/learn") return <Outlet />;
