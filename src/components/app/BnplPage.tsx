@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { BookOpen, CalendarClock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { useThemePreference } from "@/components/app/ThemeProvider";
@@ -214,33 +214,43 @@ export function BnplPage() {
       <PageHeader
         title="Buy now, pay later"
         subtitle={`Payments are only marked paid when you confirm them. ${formatMonth(v.month)}.`}
-        actionsClassName="w-full sm:w-auto"
-        actions={
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-            <BnplCostCalculator
-              currentMonthDue={v.committed}
-              budget={savedBudget}
-              allowance={savedAllowance}
-            />
-            <Button
-              size="sm"
-              className="w-full min-w-0 justify-center gap-1 px-2 text-xs sm:w-auto sm:flex-none"
-              onClick={() => setCreating(true)}
-            >
-              <Plus /> New plan
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full min-w-0 justify-center gap-1 px-2 text-xs sm:w-auto sm:flex-none"
-              onClick={scrollToPlatformPayments}
-            >
-              Pay
-            </Button>
-          </div>
-        }
       />
+
+      <BnplReminderPanel spaceId={spaceId ?? ""} />
+
+      <div className="mb-4 grid w-full grid-cols-[1.2fr_1fr_0.7fr] gap-2 sm:flex sm:w-auto sm:items-center">
+        <BnplCostCalculator
+          currentMonthDue={v.committed}
+          budget={savedBudget}
+          allowance={savedAllowance}
+        />
+        <Button
+          size="sm"
+          className="w-full min-w-0 justify-center gap-1 px-2 text-xs sm:w-auto sm:flex-none"
+          onClick={() => setCreating(true)}
+        >
+          <Plus className="size-4 shrink-0" /> <span>New plan</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full min-w-0 justify-center px-2 text-xs sm:w-auto sm:flex-none"
+          onClick={scrollToPlatformPayments}
+        >
+          Pay
+        </Button>
+      </div>
+      <Button
+        asChild
+        variant="outline"
+        className="mb-4 w-full justify-center gap-2 border-primary/40 text-primary sm:w-auto"
+      >
+        <Link to="/learn">
+          <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+          <span>Learn & Share: smarter BNPL habits</span>
+        </Link>
+      </Button>
 
       <Panel title="My limits" className="mb-4">
         {limitsMode === "edit" ? (
@@ -448,8 +458,6 @@ export function BnplPage() {
         />
         <Stat label="Still owed in total" value={v.outstanding} />
       </div>
-
-      <BnplReminderPanel spaceId={spaceId ?? ""} />
 
       <Panel title="Active plans" className="mb-4">
         {v.plans.length === 0 ? (

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { BookOpen, Users } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/bits";
 import { publishedLessons } from "@/content/learn/published";
@@ -18,6 +18,10 @@ export const Route = createFileRoute("/_shell/learn")({
 });
 
 function LearningCenter() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // /learn is the parent of /learn/community and /learn/$lessonId, so show child pages there.
+  if (pathname.replace(/\/+$/, "") !== "/learn") return <Outlet />;
+
   return (
     <>
       <PageHeader

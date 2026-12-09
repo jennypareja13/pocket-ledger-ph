@@ -2,7 +2,7 @@ export type NavigationItem =
   | {
       kind: "route";
       to: "/" | "/budgets" | "/bnpl" | "/analysis" | "/learn";
-      label: "Home" | "Budgets" | "BNPL" | "Analysis" | "Learn & Share";
+      label: "Home" | "Budgets" | "BNPL" | "Analysis" | "Learn";
       icon: "home" | "budgets" | "bnpl" | "analysis" | "learn";
     }
   | {
@@ -24,7 +24,7 @@ export function getNavItems({
     { kind: "route", to: "/budgets", label: "Budgets", icon: "budgets" },
     ...(bnplEnabled ? [{ kind: "route", to: "/bnpl", label: "BNPL", icon: "bnpl" } as const] : []),
     { kind: "route", to: "/analysis", label: "Analysis", icon: "analysis" },
-    { kind: "route", to: "/learn", label: "Learn & Share", icon: "learn" },
+    { kind: "route", to: "/learn", label: "Learn", icon: "learn" },
     ...(isDesktop
       ? [{ kind: "more", label: "More", icon: "more", placement: "sidebar" } as const]
       : []),

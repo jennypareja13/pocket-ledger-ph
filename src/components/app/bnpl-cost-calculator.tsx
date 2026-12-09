@@ -62,7 +62,7 @@ export function BnplCostCalculator({
         type="button"
         variant="outline"
         size="sm"
-        className="col-span-2 w-full min-w-0 justify-center gap-1 whitespace-nowrap px-2 text-xs min-[380px]:col-span-1 sm:col-span-1 sm:w-auto sm:flex-none"
+        className="w-full min-w-0 justify-center gap-1 whitespace-normal px-1 text-[11px] leading-tight sm:w-auto sm:flex-none"
         onClick={() => setOpen(true)}
       >
         <Calculator aria-hidden="true" /> Before you buy

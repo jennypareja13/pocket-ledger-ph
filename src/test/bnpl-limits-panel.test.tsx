@@ -57,6 +57,16 @@ beforeEach(() => {
   vi.mocked(setBnplLimits).mockResolvedValue(undefined);
 });
 
+describe("BNPL Learn & Share link", () => {
+  it("shows a link to the Learning Center", () => {
+    render(<BnplPage />);
+    expect(screen.getByRole("link", { name: /Learn & Share: smarter BNPL habits/ })).toHaveAttribute(
+      "href",
+      "/learn",
+    );
+  });
+});
+
 describe("My limits UI", () => {
   it("moves from edit to preview when saved limits exist, and returns to edit on request", async () => {
     mockSpace({ bnpl_monthly_allowance: 10_000, bnpl_budget: 2_000 });

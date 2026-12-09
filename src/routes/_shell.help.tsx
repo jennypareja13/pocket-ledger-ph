@@ -62,8 +62,8 @@ function Help() {
     "Exporting backing up CSV date range JSON backup restore records private secure import Settings sync",
     "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
     "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
-    "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
     "Learn Share Learning Center educational lessons Community social feed Coming soon read lessons posts comments offline",
+    "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
   ] as const;
   const visibleSectionCount = searchableSections.filter((section) =>
     matchesHelpSearch(search, section),
@@ -279,7 +279,11 @@ function Help() {
                 <p>
                   BNPL helps you track purchases paid through installment providers. Add a plan with
                   its purchase details and installment schedule, then review upcoming and overdue
-                  amounts on the BNPL page.
+                  amounts on the BNPL page. When an installment reminder is scheduled for today, a
+                  notification-style reminder appears near the top of the BNPL page with the
+                  purchase, provider, due date and remaining amount. The reminder schedule includes
+                  a one-week heads-up, daily countdown reminders from five days before the due date,
+                  and a due-day reminder. These are in-app reminders, not phone push notifications.
                 </p>
                 <p>
                   When you pay a provider, record the platform payment in BNPL so the related
@@ -384,10 +388,9 @@ function Help() {
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               Navigation icons are visual shortcuts shown beside page names. The text label is the
-              clearest guide to each destination. On desktop, Home, Budgets, BNPL when enabled,
-              Analysis and Learn & Share appear in the sidebar; the remaining pages are under More.
-              On mobile, use the bottom navigation for those main pages. Open More from the
-              top-right button beside Sync for Accounts, Spaces & categories, Settings and Help.
+              clearest guide to each destination. On desktop, the main pages appear in the sidebar
+              and the remaining pages are under More. On mobile, use the bottom navigation and open
+              More for Accounts, Spaces & categories, Settings and Help.
             </p>
             <p>
               The highlighted item shows the section you are currently viewing, including when you
@@ -469,6 +472,10 @@ function Help() {
             </Link>
           </div>
         </HelpPanel>
+      </div>
+    </>
+  );
+}
       </div>
     </>
   );

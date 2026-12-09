@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { BellRing } from "lucide-react";
 import { Panel } from "@/components/app/bits";
 import { useApp } from "@/components/app/AppProvider";
 import { bnplReminderView } from "@/lib/bnpl-view";
@@ -32,51 +33,60 @@ export function BnplReminderPanel({
 
   return (
     <Panel
-      title="Due soon"
+      title={
+        <span className="flex items-center gap-2">
+          <BellRing aria-hidden="true" className="size-4 text-primary" />
+          Payment reminder
+        </span>
+      }
       action={
         <Link to="/bnpl" className="text-xs font-medium text-primary">
           View BNPL
         </Link>
       }
-      className={compact ? "mt-4" : "mb-4"}
+      className={
+        compact ? "mt-4 border-primary/20 bg-primary/5" : "mb-4 border-primary/30 bg-primary/5"
+      }
     >
-      <ul className={compact ? "space-y-2" : "space-y-3"}>
-        {reminders.map(({ reminder, label, provider, amountRemaining, paidAmount }) => (
-          <li
-            key={reminder.id}
-            className={
-              compact ? "rounded-xl bg-muted/45 p-3" : "rounded-xl border border-border/70 p-4"
-            }
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-medium">{label}</p>
-                <p className="text-xs text-muted-foreground">
-                  {provider ? `${provider} · ` : ""}Due {formatDate(reminder.dueDate)}
-                </p>
+      <div role="status" aria-live="polite">
+        <ul className={compact ? "space-y-2" : "space-y-3"}>
+          {reminders.map(({ reminder, label, provider, amountRemaining, paidAmount }) => (
+            <li
+              key={reminder.id}
+              className="rounded-xl border border-primary/15 bg-background/70 p-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold">{label}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {provider ? `${provider} · ` : ""}Due {formatDate(reminder.dueDate)}
+                  </p>
+                </div>
+                <span
+                  className={
+                    reminder.daysBeforeDue === 0
+                      ? "rounded-full bg-expense/10 px-2.5 py-1 text-xs font-medium text-expense"
+                      : "rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                  }
+                >
+                  {reminderLabel(reminder.daysBeforeDue)}
+                </span>
               </div>
-              <span
-                className={
-                  reminder.daysBeforeDue === 0
-                    ? "rounded-full bg-expense/10 px-2.5 py-1 text-xs font-medium text-expense"
-                    : "rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground"
-                }
-              >
-                {reminderLabel(reminder.daysBeforeDue)}
-              </span>
-            </div>
-            <p className="num mt-2 text-lg font-semibold">{formatPHP(amountRemaining)} remaining</p>
-            {paidAmount > 0 && (
-              <p className="text-xs text-muted-foreground">{formatPHP(paidAmount)} already paid</p>
-            )}
-            {!compact && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {reminderMessage(reminder.daysBeforeDue)}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
+              <p className="num mt-2 text-lg font-bold">{formatPHP(amountRemaining)} remaining</p>
+              {paidAmount > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {formatPHP(paidAmount)} already paid
+                </p>
+              )}
+              {!compact && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {reminderMessage(reminder.daysBeforeDue)}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </Panel>
   );
 }
