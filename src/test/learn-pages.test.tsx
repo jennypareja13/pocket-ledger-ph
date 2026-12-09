@@ -18,7 +18,8 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   Outlet: () => <div data-testid="nested-route">Nested route content</div>,
-  useLocation: () => ({ pathname: routeState.pathname }),
+  useLocation: ({ select }: { select: (location: { pathname: string }) => string }) =>
+    select({ pathname: routeState.pathname }),
 }));
 
 describe("Learn & Share pages", () => {

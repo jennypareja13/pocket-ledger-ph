@@ -377,6 +377,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ShellLearnRouteChildren {
+  ShellLearnLessonIdRoute: typeof ShellLearnLessonIdRoute
+  ShellLearnCommunityRoute: typeof ShellLearnCommunityRoute
+}
+
+const ShellLearnRouteChildren: ShellLearnRouteChildren = {
+  ShellLearnLessonIdRoute: ShellLearnLessonIdRoute,
+  ShellLearnCommunityRoute: ShellLearnCommunityRoute,
+}
+
+const ShellLearnRouteWithChildren = ShellLearnRoute._addFileChildren(
+  ShellLearnRouteChildren,
+)
+
 interface ShellRouteChildren {
   ShellAccountsRoute: typeof ShellAccountsRoute
   ShellAnalysisRoute: typeof ShellAnalysisRoute
@@ -406,20 +420,6 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellTransactionsRoute: ShellTransactionsRoute,
   ShellIndexRoute: ShellIndexRoute,
 }
-
-interface ShellLearnRouteChildren {
-  ShellLearnLessonIdRoute: typeof ShellLearnLessonIdRoute
-  ShellLearnCommunityRoute: typeof ShellLearnCommunityRoute
-}
-
-const ShellLearnRouteChildren: ShellLearnRouteChildren = {
-  ShellLearnLessonIdRoute: ShellLearnLessonIdRoute,
-  ShellLearnCommunityRoute: ShellLearnCommunityRoute,
-}
-
-const ShellLearnRouteWithChildren = ShellLearnRoute._addFileChildren(
-  ShellLearnRouteChildren,
-)
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
