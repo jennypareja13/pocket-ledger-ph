@@ -59,6 +59,7 @@ function Help() {
     "Analysis reportable income expenses selected period net cash flow expense shares category trends transfers Borrow excluded reports",
     "Buy now pay later BNPL installment provider purchase plan schedule upcoming overdue payments platform payment monthly allowance budget settings Before you buy calculator purchase price fee interest estimated late fee first due date repayment estimate",
     "Borrow tracking lend money Borrow category expense repayment income Borrow repaid person outstanding balance Money borrowed excluded income expense budget Analysis",
+    "Offline support preparation cache readiness reconnect retry password reset reset-password privacy notice privacy-notice sensitive query internet connection",
     "Exporting backing up CSV date range JSON backup restore records private secure import Settings sync",
     "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
     "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
@@ -445,6 +446,16 @@ function Help() {
               <p>
                 Review the account's opening balance, transactions and transfers. Analysis totals
                 are not the same as an account balance because transfers are not income or expenses.
+              </p>
+            </div>
+            <div>
+              <p className="font-medium text-foreground">
+                A password reset or privacy page will not open offline.
+              </p>
+              <p>
+                For safety, password reset and privacy notice pages are never saved for offline use.
+                Sign-in and security links with sensitive query parameters also require an internet
+                connection. Reconnect before opening those pages.
               </p>
             </div>
             <div>

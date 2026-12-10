@@ -23,6 +23,9 @@ type WorkerEvent = {
 type WorkerHooks = {
   navigationCacheKey: (url: URL) => Request;
   hasSensitiveNavigationParams: (url: URL) => boolean;
+  isExcludedPath: (pathname: string) => boolean;
+  saveShellDocument: (url: URL, response: Response) => Promise<void>;
+  getNavigationFallback: (url: URL) => Promise<Response>;
   trimShellCache: () => Promise<void>;
   trimAssetCache: (protectedAssets: Set<string>) => Promise<void>;
   warmShellAssets: (html: string, rootUrl: URL) => Promise<unknown>;
@@ -138,7 +141,7 @@ function createWorker(
   });
   vm.runInContext(
     source +
-      "\n;globalThis.__workerTest = { navigationCacheKey, hasSensitiveNavigationParams, trimShellCache, trimAssetCache, warmShellAssets, readCurrentManifest, isBuildAsset };",
+      "\n;globalThis.__workerTest = { navigationCacheKey, hasSensitiveNavigationParams, isExcludedPath, saveShellDocument, getNavigationFallback, trimShellCache, trimAssetCache, warmShellAssets, readCurrentManifest, isBuildAsset };",
     context,
     { filename: "public/sw.js" },
   );
@@ -261,6 +264,57 @@ describe("public/sw.js real worker behavior", () => {
     const key = worker.hooks.navigationCacheKey(new URL(ORIGIN + "/transactions?filter=all#top"));
     expect(key.url).toBe(ORIGIN + "/transactions");
     expect(worker.hooks.hasSensitiveNavigationParams(new URL(ORIGIN + "/?STATE=abc"))).toBe(true);
+  });
+
+  it("does not intercept or cache recovery and privacy routes, including nested and queried paths", async () => {
+    const worker = createWorker();
+    const excludedPaths = [
+      "/reset-password",
+      "/reset-password/",
+      "/reset-password/confirm",
+      "/privacy-notice",
+      "/privacy-notice/",
+      "/privacy-notice/version/2",
+      "/reset-password?code=secret",
+      "/privacy-notice?state=secret",
+    ];
+
+    for (const path of excludedPaths) {
+      const url = new URL(path, ORIGIN);
+      expect(worker.hooks.isExcludedPath(url.pathname)).toBe(true);
+      const { event, waits } = worker.dispatch("fetch", { request: navigation(path) });
+      expect(event.responsePromise, path).toBeUndefined();
+      expect(waits, path).toHaveLength(0);
+      await worker.hooks.saveShellDocument(url, new Response("must not be cached"));
+    }
+
+    const shell = await worker.cacheStorage.open("pocketvault-shell-v2");
+    expect(await shell.keys()).toHaveLength(0);
+  });
+
+  it("never serves a cached recovery, privacy, or sensitive-query page as offline fallback", async () => {
+    const worker = createWorker();
+    const shell = await worker.cacheStorage.open("pocketvault-shell-v2");
+    await shell.put(new Request(ORIGIN + "/"), new Response("cached app shell"));
+    await shell.put(new Request(ORIGIN + "/reset-password"), new Response("cached recovery page"));
+    await shell.put(new Request(ORIGIN + "/privacy-notice"), new Response("cached privacy page"));
+
+    for (const path of [
+      "/reset-password",
+      "/reset-password/confirm",
+      "/privacy-notice",
+      "/privacy-notice/archive",
+      "/transactions?code=secret",
+      "/transactions?access_token=secret",
+    ]) {
+      const response = await worker.hooks.getNavigationFallback(new URL(path, ORIGIN));
+      expect(response.type, path).toBe("error");
+    }
+
+    const ordinaryFallback = await worker.hooks.getNavigationFallback(
+      new URL("/transactions", ORIGIN),
+    );
+    expect(await ordinaryFallback.text()).toBe("cached app shell");
   });
 
   it("only cache-first handles assets under the real /assets build directory", () => {
