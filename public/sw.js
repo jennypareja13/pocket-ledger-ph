@@ -37,7 +37,8 @@ function offlineFallbackResponse() {
 function isExcludedPath(pathname) {
   return (
     /^\/(?:auth|rest\/v1|storage\/v1|functions\/v1|realtime\/v1)(?:\/|$)/i.test(pathname) ||
-    /^\/(?:api|_serverFn|__serverFn)(?:\/|$)/i.test(pathname)
+    /^\/(?:api|_serverFn|__serverFn)(?:\/|$)/i.test(pathname) ||
+    /^\/(?:reset-password|privacy-notice)(?:\/|$)/i.test(pathname)
   );
 }
 
@@ -202,7 +203,7 @@ async function trimShellCache() {
 }
 
 async function saveShellDocument(url, response) {
-  if (hasSensitiveNavigationParams(url)) return;
+  if (isExcludedPath(url.pathname) || hasSensitiveNavigationParams(url)) return;
   const cache = await caches.open(SHELL_CACHE);
   const key = navigationCacheKey(url);
   await cache.delete(key);
@@ -360,6 +361,7 @@ async function warmFromNavigation(request, response) {
 }
 
 async function getNavigationFallback(url) {
+  if (isExcludedPath(url.pathname) || hasSensitiveNavigationParams(url)) return Response.error();
   const cache = await caches.open(SHELL_CACHE);
   const exact = await cache.match(navigationCacheKey(url));
   if (exact) return exact;
