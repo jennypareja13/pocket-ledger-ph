@@ -2,6 +2,7 @@ import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/
 import { useEffect, useState, type FormEvent } from "react";
 import {
   BarChart3,
+  BookOpen,
   CalendarClock,
   CircleHelp,
   LayoutDashboard,
@@ -62,6 +63,7 @@ const NAV_ICONS = {
   budgets: PiggyBank,
   bnpl: CalendarClock,
   analysis: BarChart3,
+  learn: BookOpen,
   more: Menu,
 };
 

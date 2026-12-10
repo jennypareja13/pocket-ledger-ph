@@ -19,11 +19,14 @@ import { Route as ShellAnalysisRouteImport } from './routes/_shell.analysis'
 import { Route as ShellBnplRouteImport } from './routes/_shell.bnpl'
 import { Route as ShellBudgetsRouteImport } from './routes/_shell.budgets'
 import { Route as ShellHelpRouteImport } from './routes/_shell.help'
+import { Route as ShellLearnRouteImport } from './routes/_shell.learn'
 import { Route as ShellLoansRouteImport } from './routes/_shell.loans'
 import { Route as ShellReportsRouteImport } from './routes/_shell.reports'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellSpacesRouteImport } from './routes/_shell.spaces'
 import { Route as ShellTransactionsRouteImport } from './routes/_shell.transactions'
+import { Route as ShellLearnLessonIdRouteImport } from './routes/_shell.learn.$lessonId'
+import { Route as ShellLearnCommunityRouteImport } from './routes/_shell.learn.community'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
@@ -74,6 +77,11 @@ const ShellHelpRoute = ShellHelpRouteImport.update({
   path: '/help',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellLearnRoute = ShellLearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellLoansRoute = ShellLoansRouteImport.update({
   id: '/loans',
   path: '/loans',
@@ -99,6 +107,16 @@ const ShellTransactionsRoute = ShellTransactionsRouteImport.update({
   path: '/transactions',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellLearnLessonIdRoute = ShellLearnLessonIdRouteImport.update({
+  id: '/$lessonId',
+  path: '/$lessonId',
+  getParentRoute: () => ShellLearnRoute,
+} as any)
+const ShellLearnCommunityRoute = ShellLearnCommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => ShellLearnRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -110,11 +128,14 @@ export interface FileRoutesByFullPath {
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
   '/help': typeof ShellHelpRoute
+  '/learn': typeof ShellLearnRouteWithChildren
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
   '/spaces': typeof ShellSpacesRoute
   '/transactions': typeof ShellTransactionsRoute
+  '/learn/$lessonId': typeof ShellLearnLessonIdRoute
+  '/learn/community': typeof ShellLearnCommunityRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -125,12 +146,15 @@ export interface FileRoutesByTo {
   '/bnpl': typeof ShellBnplRoute
   '/budgets': typeof ShellBudgetsRoute
   '/help': typeof ShellHelpRoute
+  '/learn': typeof ShellLearnRouteWithChildren
   '/loans': typeof ShellLoansRoute
   '/reports': typeof ShellReportsRoute
   '/settings': typeof ShellSettingsRoute
   '/spaces': typeof ShellSpacesRoute
   '/transactions': typeof ShellTransactionsRoute
   '/': typeof ShellIndexRoute
+  '/learn/$lessonId': typeof ShellLearnLessonIdRoute
+  '/learn/community': typeof ShellLearnCommunityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,12 +167,15 @@ export interface FileRoutesById {
   '/_shell/bnpl': typeof ShellBnplRoute
   '/_shell/budgets': typeof ShellBudgetsRoute
   '/_shell/help': typeof ShellHelpRoute
+  '/_shell/learn': typeof ShellLearnRouteWithChildren
   '/_shell/loans': typeof ShellLoansRoute
   '/_shell/reports': typeof ShellReportsRoute
   '/_shell/settings': typeof ShellSettingsRoute
   '/_shell/spaces': typeof ShellSpacesRoute
   '/_shell/transactions': typeof ShellTransactionsRoute
   '/_shell/': typeof ShellIndexRoute
+  '/_shell/learn/$lessonId': typeof ShellLearnLessonIdRoute
+  '/_shell/learn/community': typeof ShellLearnCommunityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -162,11 +189,14 @@ export interface FileRouteTypes {
     | '/bnpl'
     | '/budgets'
     | '/help'
+    | '/learn'
     | '/loans'
     | '/reports'
     | '/settings'
     | '/spaces'
     | '/transactions'
+    | '/learn/$lessonId'
+    | '/learn/community'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -177,12 +207,15 @@ export interface FileRouteTypes {
     | '/bnpl'
     | '/budgets'
     | '/help'
+    | '/learn'
     | '/loans'
     | '/reports'
     | '/settings'
     | '/spaces'
     | '/transactions'
     | '/'
+    | '/learn/$lessonId'
+    | '/learn/community'
   id:
     | '__root__'
     | '/_shell'
@@ -194,12 +227,15 @@ export interface FileRouteTypes {
     | '/_shell/bnpl'
     | '/_shell/budgets'
     | '/_shell/help'
+    | '/_shell/learn'
     | '/_shell/loans'
     | '/_shell/reports'
     | '/_shell/settings'
     | '/_shell/spaces'
     | '/_shell/transactions'
     | '/_shell/'
+    | '/_shell/learn/$lessonId'
+    | '/_shell/learn/community'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellHelpRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/learn': {
+      id: '/_shell/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof ShellLearnRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/loans': {
       id: '/_shell/loans'
       path: '/loans'
@@ -316,8 +359,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellTransactionsRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/learn/$lessonId': {
+      id: '/_shell/learn/$lessonId'
+      path: '/$lessonId'
+      fullPath: '/learn/$lessonId'
+      preLoaderRoute: typeof ShellLearnLessonIdRouteImport
+      parentRoute: typeof ShellLearnRoute
+    }
+    '/_shell/learn/community': {
+      id: '/_shell/learn/community'
+      path: '/community'
+      fullPath: '/learn/community'
+      preLoaderRoute: typeof ShellLearnCommunityRouteImport
+      parentRoute: typeof ShellLearnRoute
+    }
   }
 }
+
+interface ShellLearnRouteChildren {
+  ShellLearnLessonIdRoute: typeof ShellLearnLessonIdRoute
+  ShellLearnCommunityRoute: typeof ShellLearnCommunityRoute
+}
+
+const ShellLearnRouteChildren: ShellLearnRouteChildren = {
+  ShellLearnLessonIdRoute: ShellLearnLessonIdRoute,
+  ShellLearnCommunityRoute: ShellLearnCommunityRoute,
+}
+
+const ShellLearnRouteWithChildren = ShellLearnRoute._addFileChildren(
+  ShellLearnRouteChildren,
+)
 
 interface ShellRouteChildren {
   ShellAccountsRoute: typeof ShellAccountsRoute
@@ -325,6 +396,7 @@ interface ShellRouteChildren {
   ShellBnplRoute: typeof ShellBnplRoute
   ShellBudgetsRoute: typeof ShellBudgetsRoute
   ShellHelpRoute: typeof ShellHelpRoute
+  ShellLearnRoute: typeof ShellLearnRouteWithChildren
   ShellLoansRoute: typeof ShellLoansRoute
   ShellReportsRoute: typeof ShellReportsRoute
   ShellSettingsRoute: typeof ShellSettingsRoute
@@ -339,6 +411,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellBnplRoute: ShellBnplRoute,
   ShellBudgetsRoute: ShellBudgetsRoute,
   ShellHelpRoute: ShellHelpRoute,
+  ShellLearnRoute: ShellLearnRouteWithChildren,
   ShellLoansRoute: ShellLoansRoute,
   ShellReportsRoute: ShellReportsRoute,
   ShellSettingsRoute: ShellSettingsRoute,

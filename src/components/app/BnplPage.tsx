@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, Pencil, Plus } from "lucide-react";
+import { BookOpen, CalendarClock, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, useSpace } from "@/components/app/AppProvider";
 import { useThemePreference } from "@/components/app/ThemeProvider";
@@ -241,6 +241,16 @@ export function BnplPage() {
           Pay
         </Button>
       </div>
+      <Button
+        asChild
+        variant="outline"
+        className="mb-4 w-full justify-center gap-2 border-primary/40 text-primary sm:w-auto"
+      >
+        <Link to="/learn">
+          <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+          <span>Learn & Share: smarter BNPL habits</span>
+        </Link>
+      </Button>
 
       <Panel title="My limits" className="mb-4">
         {limitsMode === "edit" ? (

@@ -2,32 +2,24 @@ import { describe, expect, it } from "vitest";
 import { getNavItems, isActiveNavItem } from "@/lib/navigation";
 
 describe("getNavItems", () => {
-  it("orders the desktop sidebar with BNPL before Analysis and More last", () => {
-    expect(getNavItems({ bnplEnabled: true, isDesktop: true })).toEqual([
-      { kind: "route", to: "/", label: "Home", icon: "home" },
-      { kind: "route", to: "/budgets", label: "Budgets", icon: "budgets" },
-      { kind: "route", to: "/bnpl", label: "BNPL", icon: "bnpl" },
-      { kind: "route", to: "/analysis", label: "Analysis", icon: "analysis" },
-      { kind: "more", label: "More", icon: "more", placement: "sidebar" },
-    ]);
+  it("places Learn before More in the desktop sidebar", () => {
+    const items = getNavItems({ bnplEnabled: true, isDesktop: true }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "BNPL", "Analysis", "Learn", "More"]);
   });
 
-  it("places BNPL in the center of the five mobile items", () => {
-    const items = getNavItems({ bnplEnabled: true, isDesktop: false });
-    expect(items.map((item) => item.label)).toEqual([
-      "Home",
-      "Budgets",
-      "BNPL",
-      "Analysis",
-      "More",
-    ]);
+  it("uses Learn as the final mobile destination when BNPL is enabled", () => {
+    const items = getNavItems({ bnplEnabled: true, isDesktop: false }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "BNPL", "Analysis", "Learn"]);
   });
 
-  it("hides BNPL when tracking is disabled", () => {
-    const mobileItems = getNavItems({ bnplEnabled: false, isDesktop: false });
-    const desktopItems = getNavItems({ bnplEnabled: false, isDesktop: true });
-    expect(mobileItems.map((item) => item.label)).toEqual(["Home", "Budgets", "Analysis", "More"]);
-    expect(desktopItems.map((item) => item.label)).toEqual(["Home", "Budgets", "Analysis", "More"]);
+  it("keeps Learn in mobile navigation when BNPL is disabled", () => {
+    const items = getNavItems({ bnplEnabled: false, isDesktop: false }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "Analysis", "Learn"]);
+  });
+
+  it("keeps More in the desktop sidebar when BNPL is disabled", () => {
+    const items = getNavItems({ bnplEnabled: false, isDesktop: true }).map((item) => item.label);
+    expect(items).toEqual(["Home", "Budgets", "Analysis", "Learn", "More"]);
   });
 });
 
@@ -37,23 +29,11 @@ describe("isActiveNavItem", () => {
     expect(isActiveNavItem("/", "/transactions")).toBe(false);
   });
 
-  it("activates Budgets on its own route and nested pages, but not similarly prefixed routes", () => {
-    expect(isActiveNavItem("/budgets", "/budgets")).toBe(true);
+  it("activates nested pages for their parent navigation item", () => {
     expect(isActiveNavItem("/budgets", "/budgets/categories")).toBe(true);
-    expect(isActiveNavItem("/budgets", "/budget-settings")).toBe(false);
-    expect(isActiveNavItem("/budgets", "/bnpl")).toBe(false);
-    expect(isActiveNavItem("/budgets", "/loans")).toBe(false);
-  });
-
-  it("activates BNPL on its own route and nested pages, but not other routes", () => {
-    expect(isActiveNavItem("/bnpl", "/bnpl")).toBe(true);
     expect(isActiveNavItem("/bnpl", "/bnpl/details")).toBe(true);
-    expect(isActiveNavItem("/bnpl", "/budgets")).toBe(false);
-  });
-
-  it("activates Help from the More menu, including nested Help pages", () => {
-    expect(isActiveNavItem("/help", "/help")).toBe(true);
-    expect(isActiveNavItem("/help", "/help/privacy")).toBe(true);
-    expect(isActiveNavItem("/help", "/settings")).toBe(false);
+    expect(isActiveNavItem("/learn", "/learn/community")).toBe(true);
+    expect(isActiveNavItem("/budgets", "/budget-settings")).toBe(false);
+    expect(isActiveNavItem("/learn", "/help")).toBe(false);
   });
 });

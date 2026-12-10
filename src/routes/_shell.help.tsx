@@ -62,6 +62,7 @@ function Help() {
     "Exporting backing up CSV date range JSON backup restore records private secure import Settings sync",
     "Finding pages navigation icons sidebar More mobile bottom navigation Accounts Spaces categories Settings Help highlighted nested page",
     "Keyboard assistive technology Left Right Arrow transaction tabs Home End Expense Transfer Enter Space focus screen reader progress bars loading messages",
+    "Learn Share Learning Center educational lessons Community social feed Coming soon read lessons posts comments offline",
     "Quick troubleshooting missing BNPL Borrow category budget transactions account balance sync status backup restore password",
   ] as const;
   const visibleSectionCount = searchableSections.filter((section) =>
@@ -453,6 +454,22 @@ function Help() {
                 options. Do not share your password or backup file with anyone.
               </p>
             </div>
+          </div>
+        </HelpPanel>
+        <HelpPanel query={search} searchText={searchableSections[11]} title="Learn & Share">
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Learn & Share has two areas. The Learning Center contains PocketVault educational
+              lessons. Community is planned as a place for people to share experiences, but it is
+              not available yet and does not accept posts, comments or reactions in this stage.
+            </p>
+            <p>
+              Lessons are being prepared for adviser review. They will appear in the Learning Center
+              only after the required review and verification steps are complete.
+            </p>
+            <Link className="font-medium text-primary underline underline-offset-4" to="/learn">
+              Open Learn & Share
+            </Link>
           </div>
         </HelpPanel>
       </div>
